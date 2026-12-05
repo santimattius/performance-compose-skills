@@ -62,3 +62,20 @@ fun Modifier.alpha(a: Float) = if (a != 1f) graphicsLayer(alpha = a, clip = true
 ```
 
 Study these before building custom nodes — often an existing modifier suffices.
+
+## Node Capabilities and On-Demand Coordinates
+
+> Source: `kb://android/develop/ui/compose/custom-modifiers`.
+
+- Compose capabilities through interfaces: `DrawModifierNode`, `LayoutModifierNode`, `SemanticsModifierNode`, `PointerInputModifierNode`, `CompositionLocalConsumerModifierNode` (read locals with `currentValueOf(LocalX)`).
+- Delegate to sub-nodes with `DelegatingNode` (e.g. `SuspendingPointerInputModifierNode`) instead of falling back to `composed`.
+- **Coordinates on demand**: do not implement `GlobalPositionAwareModifierNode.onGloballyPositioned` just to have bounds ready. Call `requireLayoutCoordinates()` (a `DelegatableNode` API) inside the pointer/draw handler when the event happens, guarded by `isAttached`. It is not available in plain composables.
+- **Persistent `Animatable`**: hold `Animatable` as a node property and launch in `onAttach()` with the node's `coroutineScope` — never `remember { Animatable }` + `LaunchedEffect` inside `composed`.
+
+```kotlin
+private class FadeNode(var target: Float) : Modifier.Node(), DrawModifierNode {
+    private val alpha = Animatable(0f)
+    override fun onAttach() { coroutineScope.launch { alpha.animateTo(target, tween(300)) } }
+    override fun ContentDrawScope.draw() { /* use alpha.value */ drawContent() }
+}
+```
