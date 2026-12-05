@@ -3,7 +3,7 @@
 ## @Preview Basics
 
 - Preview composables in `src/debug/` or dedicated preview source set
-- Wrap with app theme — or use `@PreviewWrapper` (April 2026+) for module-wide theme
+- Wrap preview content with the app theme, optionally using a shared composable wrapper.
 
 ```kotlin
 @Preview(showBackground = true, name = "Light")
@@ -15,27 +15,9 @@ fun MyButtonPreview() {
 
 Useful params: `showBackground`, `uiMode`, `fontScale`, `locale`, `device`, `name`.
 
-## @PreviewWrapper — NEW April 2026
+## Theme wrappers and unverified API
 
-> Not present in pre-2026 documentation.
-
-Module-wide theme wrapper — eliminates per-preview theme boilerplate:
-
-```kotlin
-class AppThemePreviewWrapper : PreviewWrapperProvider {
-    @Composable
-    override fun PreviewWrapper(content: @Composable () -> Unit) {
-        AppTheme { Surface { content() } }
-    }
-}
-
-@PreviewWrapper(AppThemePreviewWrapper::class)
-annotation class AppPreview
-
-@AppPreview
-@Composable
-fun MyButtonPreview() { MyButton(...) }
-```
+Use a regular composable wrapper to share theme setup across previews. `@PreviewWrapper` and `PreviewWrapperProvider` have not been confirmed in the official documentation index; do not assume they are available or required.
 
 ## @PreviewParameter
 
@@ -72,5 +54,5 @@ Enable: Android Studio → View → Tool Windows → Layout Inspector
 | Pitfall | Fix |
 |---------|-----|
 | Previewing Screen with real ViewModel | Preview Content with sample state |
-| Missing theme wrapper | `@PreviewWrapper` or manual theme |
+| Missing theme wrapper | Wrap content in the app theme or a shared composable wrapper |
 | `@PreviewParameter` with huge cartesian product | Limit provider values |

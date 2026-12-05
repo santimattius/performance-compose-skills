@@ -34,7 +34,7 @@ Do you need the value during composition?
 
 ### Profile-in-Release Mandate
 
-> **CRITICAL**: Previews run in the same JVM/LayoutLib environment as debug builds — they do NOT reflect release performance. Debug and preview environments disable R8, inlining, and Strong Skipping Mode, making ALL numbers meaningless for performance. NEVER use debug builds or Previews as a performance baseline. Always profile a `release` or `benchmark` build type on a real device.
+> **CRITICAL**: Preview rendering does not reflect release performance. Do not use debug builds or previews as a performance baseline; profile a release-like, non-debuggable `profileable` or `benchmark` build on a real device. Check build optimization settings and compiler reports rather than assuming Strong Skipping is disabled in debug.
 
 ```kotlin
 // ❌ WRONG: profiling debug build numbers
@@ -48,7 +48,7 @@ Do you need the value during composition?
 
 ## Performance Toolchain
 
-> WARNING: NEVER profile in debug builds. Debug disables R8, inlining, and Strong Skipping — numbers are meaningless. Always profile a release build with `profileable` enabled or a benchmark build type.
+> WARNING: Do not use debug builds as a performance baseline. Profile a release-like, non-debuggable `profileable` or benchmark build; check optimization and compiler settings for the measured variant.
 
 | Tool | Use For | When |
 |------|---------|------|
@@ -64,7 +64,7 @@ Do you need the value during composition?
 
 Use this skill when:
 - Writing or configuring `@Preview` for a composable
-- Wrapping all previews with a custom theme using `@PreviewWrapper`
+- Sharing a custom theme across previews with a regular composable wrapper
 - Creating data-driven previews with `@PreviewParameter`
 - Deciding between screenshot testing libraries (Paparazzi vs Roborazzi vs instrumented)
 - Enabling or interpreting Compose Compiler Reports (stability analysis)
@@ -102,36 +102,9 @@ See full tooling matrix: [`references/cmp-tooling-matrix.md`](references/cmp-too
 
 ## Critical Patterns
 
-### 1. `@PreviewWrapper` + `PreviewWrapperProvider` — New April 2026
+### 1. Shared theme setup for previews
 
-> **NEW April 2026 — NOT in pre-2026 docs**: `@PreviewWrapper` was introduced in April 2026. Do not expect it in documentation predating this date.
-
-`@PreviewWrapper` lets you define a single composable wrapper that is automatically applied to ALL `@Preview` annotations in the module. This eliminates the need to manually wrap every preview with your theme.
-
-```kotlin
-// Step 1: Define the wrapper
-class AppThemePreviewWrapper : PreviewWrapperProvider {
-    @Composable
-    override fun PreviewWrapper(content: @Composable () -> Unit) {
-        AppTheme(darkTheme = false) {
-            Surface { content() }
-        }
-    }
-}
-
-// Step 2: Register it (in your module's build.gradle.kts or via @PreviewWrapper annotation)
-@PreviewWrapper(AppThemePreviewWrapper::class)
-annotation class AppPreview
-
-// Step 3: Use it — the wrapper is applied automatically
-@AppPreview
-@Composable
-fun MyButtonPreview() {
-    MyButton(text = "Save", onClick = {})
-}
-```
-
-Without `@PreviewWrapper`, every preview file manually wraps content in the theme, causing drift when the theme signature changes.
+Use a regular composable wrapper to share theme setup across previews. `@PreviewWrapper` and `PreviewWrapperProvider` have not been confirmed in the official documentation index; do not assume they are available or required.
 
 ### 2. `@PreviewParameter` — Data-Driven Previews
 
@@ -159,7 +132,7 @@ fun UserCardPreview(
 
 ### 3. Screenshot Testing — ALPHA Warning
 
-> **ALPHA — Screenshot Testing Activity (androidx.compose.ui.test.screenshot): 0.0.1-alpha14**: API may break between releases. Requires AGP 8.5+ for full functionality; AGP 9.0+ for IDE integration. Prefer Paparazzi or Roborazzi for production CI pipelines.
+> **ALPHA/EXPERIMENTAL — Compose Preview Screenshot Testing (official, Android Studio)**: the standalone plugin `com.android.compose.screenshot` (0.0.1-alpha16, needs `android.experimental.enableScreenshotTest=true`, `screenshotTest` source set, tasks `updateScreenshotTest`/`validateScreenshotTest`) is **deprecated** from AGP 9.5.0-alpha03 in favor of **AGP test suites**. Requires AGP 8.5+ (9.0+ for IDE integration). APIs change substantially during alpha — prefer Paparazzi or Roborazzi for production CI pipelines. Source: `android docs fetch kb://android/studio/preview/compose-screenshot-testing`.
 
 ```kotlin
 // Stable alternatives (NOT alpha):
@@ -180,12 +153,7 @@ Do you need a real Android runtime?
 
 ### 4. Profile-in-Release Mandate
 
-Debug builds disable:
-- R8 optimization (code shrinking + inlining)
-- Strong Skipping Mode (all lambdas treated as unstable)
-- Compose Compiler optimizations
-
-Result: any performance number from a debug build is **meaningless** for production decisions. Configure `benchmark` build type:
+Debug build settings can differ from release optimization and distort performance comparisons. Inspect the build configuration, Compose compiler version and options, and compiler reports for skippability; debug does not intrinsically disable Strong Skipping. Configure a release-like `benchmark` build type:
 
 ```kotlin
 // build.gradle.kts — benchmark build type
@@ -261,7 +229,7 @@ Use it to inspect:
 | Pitfall | Fix | Phase Cost |
 |---------|-----|------------|
 | Profiling in debug build | Switch to `benchmark` or `release` build type | Numbers are meaningless |
-| Wrapping each preview with theme manually | Use `@PreviewWrapper` (April 2026+) | Maintenance drift |
+| Duplicating theme setup across previews | Share a regular composable theme wrapper; `@PreviewWrapper` is unverified in the official docs index | Maintenance drift |
 | Using `@PreviewParameter` with >10 values | Limit to meaningful state variants | IDE preview rendering degradation |
 | Screenshot tests via alpha `androidx.compose.ui.test.screenshot` on CI | Use Paparazzi or Roborazzi for stable CI | API may break on alpha update |
 | Composition Tracing stripped by R8 | Add ProGuard keep rule | Traces missing in profiler |
@@ -272,31 +240,18 @@ Use it to inspect:
 
 ## Code Examples
 
-### Full Preview Setup with @PreviewWrapper
+### Preview Setup with a Shared Theme Wrapper
 
 ```kotlin
-// ThemePreviewWrapper.kt
-class AppThemeWrapper : PreviewWrapperProvider {
-    @Composable
-    override fun PreviewWrapper(content: @Composable () -> Unit) {
-        MaterialTheme { Surface(color = MaterialTheme.colorScheme.background) { content() } }
-    }
+@Composable
+fun AppPreviewTheme(content: @Composable () -> Unit) {
+    MaterialTheme { Surface(color = MaterialTheme.colorScheme.background) { content() } }
 }
 
-@PreviewWrapper(AppThemeWrapper::class)
 @Preview(showBackground = true)
-annotation class AppPreview
-
-@PreviewWrapper(AppThemeWrapper::class)
-@Preview(showBackground = true, uiMode = UI_MODE_NIGHT_YES)
-annotation class AppPreviewDark
-
-// Usage
-@AppPreview
-@AppPreviewDark
 @Composable
 fun PrimaryButtonPreview() {
-    PrimaryButton(text = "Confirm", onClick = {})
+    AppPreviewTheme { PrimaryButton(text = "Confirm", onClick = {}) }
 }
 ```
 
@@ -338,7 +293,15 @@ grep "unstable" app/build/compose_compiler/*-classes.txt
 
 # Record Roborazzi baselines
 ./gradlew recordRoborazziDebug
+
+# Android CLI: render previews headlessly (+ component-tree JSON), search official docs, trace
+android preview list
+android preview render --component-tree --output=build/previews
+android docs search "Compose preview"
+android profiler systemtrace
 ```
+
+See [references/android-cli-workflow.md](references/android-cli-workflow.md) for verified flags.
 
 ---
 
@@ -363,15 +326,16 @@ grep "unstable" app/build/compose_compiler/*-classes.txt
 | [references/README.md](references/README.md) | Index of all reference files |
 | [references/previews-and-parameters.md](references/previews-and-parameters.md) | @Preview, @PreviewWrapper, @PreviewParameter |
 | [references/performance-profiling.md](references/performance-profiling.md) | Baseline Profiles, Compiler Reports, Macrobenchmark |
+| [references/android-cli-workflow.md](references/android-cli-workflow.md) | `android preview render/list`, `android docs`, `android profiler`, `android layout/screen` |
 
 ---
 
 ## Validation
 
-- **Validated**: 2026-05
+- **Validated**: 2026-12 (official docs via `android docs`; CLI flags via `android help`)
 - **Target**: Kotlin 2.0.20+, Compose BOM 2026.05.xx, AGP 8.5+
 - **Stable APIs**: `@Preview`, `@PreviewParameter`, `ComposeCompilerReports`, `Layout Inspector` (API 29+, Compose 1.2+), Paparazzi, Roborazzi
-- **New (April 2026)**: `@PreviewWrapper` + `PreviewWrapperProvider` — not in pre-2026 docs
-- **Experimental/Alpha**: Screenshot Testing Activity `androidx.compose.ui.test.screenshot:0.0.1-alpha14` — API may break; prefer Paparazzi/Roborazzi for CI
+- **Unverified**: `@PreviewWrapper` + `PreviewWrapperProvider` — not confirmed in the official docs index; do not assume availability
+- **Experimental/Alpha/Deprecated**: `com.android.compose.screenshot` plugin 0.0.1-alpha16 — deprecated from AGP 9.5.0-alpha03 in favor of AGP test suites; prefer Paparazzi/Roborazzi for CI
 - **Layout Inspector**: API 29+, Compose 1.2+
 - **Review cadence**: Quarterly

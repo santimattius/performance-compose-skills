@@ -238,7 +238,7 @@ Scaffold(
 
 ### 6. Screenshot Testing — ALPHA Banner + Stable Alternatives
 
-> **ALPHA — Screenshot Testing Activity (androidx.compose.ui.test.screenshot): 0.0.1-alpha14**: API may break. Requires AGP 8.5+ (AGP 9.0+ for IDE integration). For production CI, prefer Paparazzi or Roborazzi.
+> **ALPHA — official Compose Preview Screenshot Testing (`com.android.compose.screenshot` 0.0.1-alpha16)**: API may break; the standalone plugin is deprecated from AGP 9.5.0-alpha03 in favor of AGP test suites. Requires AGP 8.5+ (AGP 9.0+ for IDE integration). For production CI, prefer Paparazzi or Roborazzi.
 
 | Library | Runtime | Speed | Real Android | Best For |
 |---------|---------|-------|--------------|---------|
@@ -246,7 +246,7 @@ Scaffold(
 | Roborazzi | JVM/Robolectric | Fast | Closer | Projects with Robolectric, diff reports |
 | Shot | Instrumentation | Slow | Yes | Pixel-accurate on real runtime |
 | Dropshots | Instrumentation | Slow | Yes | In-test assertions on device |
-| `androidx screenshot` | Instrumentation | Slow | Yes | **ALPHA — avoid for production CI** |
+| Official Preview Screenshot Testing | Host JVM (`screenshotTest` source set) | Fast | No | **ALPHA — avoid for production CI** |
 
 ### 7. Test Selector Preference: `onNodeWithTag` > `onNodeWithText`
 
@@ -419,7 +419,15 @@ class InboxItemScreenshotTest {
 
 # Check no web URLs in references (CC3 contract)
 grep -r "https\?://" skills/*/references/
+
+# Android CLI — verify a11y/semantics on a running device or emulator
+android layout --pretty                        # JSON tree: text, content-desc, interactions, state, bounds
+android screen capture --annotate -o out.png   # numbered regions; resolve with `android screen resolve`
+android preview render --component-tree --no-image --output=build/previews   # semantics/parameters JSON without a device
+android docs search "Compose accessibility semantics"
 ```
+
+`android layout` surfaces `content-desc` and `interactions` exactly as accessibility services see them — use it to confirm `mergeDescendants` groupings and missing labels on a real build. Always inspect annotated screenshots visually before drawing conclusions.
 
 ---
 
@@ -445,8 +453,8 @@ grep -r "https\?://" skills/*/references/
 
 ## Validation
 
-- **Validated**: 2026-05
+- **Validated**: 2026-12 (official docs via `android docs`)
 - **Target**: Kotlin 2.0.20+, Compose BOM 2026.05.xx, Strong Skipping Mode (default)
 - **Stable APIs**: `Modifier.semantics`, `mergeDescendants`, `clearAndSetSemantics`, `customActions`, `liveRegion`, `traversalIndex`, `isTraversalGroup`, `testTag`, Compose UI test API, Paparazzi, Roborazzi
-- **Experimental/Alpha**: Screenshot Testing Activity `0.0.1-alpha14` — API may break; requires AGP 8.5+/9.0+; prefer Paparazzi/Roborazzi for CI
+- **Experimental/Alpha/Deprecated**: `com.android.compose.screenshot` 0.0.1-alpha16 — deprecated from AGP 9.5.0-alpha03 (use AGP test suites); prefer Paparazzi/Roborazzi for CI
 - **Review cadence**: Quarterly
