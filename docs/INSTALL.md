@@ -156,6 +156,16 @@ Point your project rules at [AGENTS.md](../AGENTS.md) or load skills by trigger 
 
 ### Gemini CLI
 
+**Option 0 — official extension (recommended)**
+
+```bash
+gemini extensions install https://github.com/santimattius/performance-compose-skills
+# optional: --ref <ref> --auto-update --consent
+gemini extensions update performance-compose-skills
+```
+
+The extension (`gemini-extension.json`) bundles `skills/` and loads [AGENTS.md](../AGENTS.md) as context. `skills/_shared/` comes along because the whole repo is installed.
+
 **Option A — skills CLI**
 
 ```bash
@@ -207,6 +217,25 @@ cp -R /path/to/performance-compose-skills/skills/* .agents/skills/
 OpenCode also reads `.opencode/skills/` and `.claude/skills/` (project and global).
 
 ### Codex
+
+**Option 0 — official plugin (recommended)**
+
+```bash
+codex plugin marketplace add santimattius/performance-compose-skills
+# optional: --ref <ref>
+codex plugin marketplace upgrade
+```
+
+Then install/enable the plugin from the Plugins directory (`/plugins` in Codex), or per repo in `.codex/config.toml`:
+
+```toml
+[plugins."performance-compose-skills@performance-compose-skills"]
+enabled = true
+```
+
+The plugin (`plugin.json` + `.agents/plugins/marketplace.json`) discovers the root `skills/` directory; `skills/_shared/` comes along because the whole repo is installed. Remove with `codex plugin marketplace remove performance-compose-skills`.
+
+Maintainers: run `./scripts/check-manifests.sh` before releasing to validate all manifests and versions.
 
 **Option A — skills CLI**
 
