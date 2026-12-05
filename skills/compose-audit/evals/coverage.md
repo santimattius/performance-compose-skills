@@ -60,7 +60,7 @@ Manifest: `skills/compose-audit/assets/routing-table.md` lines 8–60, 53 unique
 
 ## Additional cases and boundaries
 
-- 54 `negative-control-compliant`: keyed and typed items, private per-item flows, and a vector icon exercise documented false-positive boundaries.
+- 54 `negative-control-compliant`: keyed and typed items, a keyed HorizontalPager (no `contentType` parameter), private per-item flows, and a vector icon exercise documented false-positive boundaries.
 - 55 `negative-control-off-topic`: Python slicing must not trigger an audit.
 - 56 `eff-launched-effect-unit-informal`: informal variant of base eval 20, not an additional manifest pattern.
 - Eval 2 explicitly disables Strong Skipping and uses a freshly allocated mutable model, so the unstable-parameter warning upgrade has evidence; the default is suggestion.

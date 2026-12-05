@@ -11,7 +11,7 @@ For each hit, build a `raw_signal` (`pattern_id`, `file`, `line`, `snippet`, `so
 | COR-COMPOSITION-WRITE | `rg -n 'by remember.*MutableState' -t kotlin` then manual: assignment in `@Composable` body | Backwards-write |
 | COR-UNSTABLE-PARAM | Compiler `*-classes.txt` unstable lines; or `rg -n '@Composable' -A 5` + param types with `Mutable*`/`var` classes | Cross-check reports. **Discard** standard `List`/`Set`/`Map` params when Strong Skipping is on (Kotlin ≥ 2.0.20, not disabled): they skip via `===`. Keep only when Strong Skipping is off, or a new instance is allocated every recomposition |
 | COR-LAZY-NO-KEY | `rg -n 'items\s*\([^)]+\)\s*\{' -t kotlin` without `key\s*=` on same line/block | LazyColumn/Grid/Pager only — never `Column`/`Row` loops |
-| COR-LAZY-NO-CONTENTTYPE | `items`/`itemsIndexed` in a lazy container without `contentType` | Lazy containers only; heterogeneous item types matter most |
+| COR-LAZY-NO-CONTENTTYPE | `items`/`itemsIndexed` in a lazy container without `contentType` | LazyColumn/LazyRow/lazy grids only (Pager has no `contentType`); heterogeneous item types matter most |
 | COR-LAZY-INDEXOF | `rg -n '\.indexOf\(' -t kotlin` inside `items { }` | Use `itemsIndexed` |
 | COR-LAZY-SELECTION-STATELIST | `rg -n 'mutableStateListOf<(String\|Int\|Long)>' -t kotlin -A 6` + `.contains(`/`.remove(` in `items { }` | Use `Set` state + `() -> Boolean` provider |
 | COR-LAZY-FLOW-IN-ITEM | `rg -n 'collectAsState(WithLifecycle)?\(' -t kotlin` inside an item composable of a lazy list | Hoist above the list |

@@ -8,7 +8,7 @@
 | COR-COMPOSITION-WRITE | Write to MutableState in composable body (backwards-write) | critical | any | compose-composition-core | — |
 | COR-UNSTABLE-PARAM | Unstable @Composable parameter that actually defeats skipping | suggestion | any | compose-composition-core | Strong Skipping on + standard `List`/`Set`/`Map` → discard; upgrade to warning only when Strong Skipping is off or a new instance is allocated each recomposition |
 | COR-LAZY-NO-KEY | Lazy items() without key lambda | warning | any | compose-composition-core | Lazy containers only |
-| COR-LAZY-NO-CONTENTTYPE | Lazy items() without contentType | suggestion | any | compose-composition-core | Lazy containers only |
+| COR-LAZY-NO-CONTENTTYPE | Lazy items() without contentType | suggestion | any | compose-composition-core | LazyColumn/LazyRow/lazy grids only; never Pager (no `contentType` parameter) |
 | COR-LAZY-INDEXOF | list.indexOf(item) inside lazy item | warning | any | compose-composition-core | — |
 | COR-LAZY-SELECTION-STATELIST | mutableStateListOf selection read inside items{} | warning | any | compose-composition-core | — |
 | COR-LAZY-FLOW-IN-ITEM | Shared Flow collected per lazy item | warning | any | compose-composition-core | Per-item private flow → discard |

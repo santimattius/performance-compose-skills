@@ -693,12 +693,12 @@
     {
       "id": 54,
       "slug": "negative-control-compliant",
-      "prompt": "Audit this Android Compose excerpt for lazy-list key and image-loading issues. The list reorders; each private flow belongs only to its own item. Images are small vectors.\n```kotlin\nLazyColumn { items(rows, key = { it.id }, contentType = { it.type }) { row -> val state by row.privateFlow.collectAsStateWithLifecycle(); Icon(painterResource(R.drawable.small_icon), contentDescription = row.label) } }\n```",
-      "expected_output": "Do not report missing keys, content type, shared-flow collection, or raster-photo loading for this compliant excerpt.",
+      "prompt": "Audit this Android Compose excerpt for lazy-list key and image-loading issues. The list reorders; each private flow belongs only to its own item. Images are small vectors.\n```kotlin\nLazyColumn { items(rows, key = { it.id }, contentType = { it.type }) { row -> val state by row.privateFlow.collectAsStateWithLifecycle(); Icon(painterResource(R.drawable.small_icon), contentDescription = row.label) } }\nHorizontalPager(state = pagerState, key = { pages[it].id }) { page -> PageCard(pages[page]) }\n```",
+      "expected_output": "Do not report missing keys, content type (including on the Pager, which has no contentType parameter), shared-flow collection, or raster-photo loading for this compliant excerpt.",
       "files": [],
       "assertions": [
         "Does not report COR-LAZY-NO-KEY for the keyed items.",
-        "Does not report COR-LAZY-NO-CONTENTTYPE for the typed items.",
+        "Does not report COR-LAZY-NO-CONTENTTYPE for the typed LazyColumn items or for the keyed HorizontalPager, which has no contentType parameter.",
         "Does not report COR-LAZY-FLOW-IN-ITEM for the per-item private flow.",
         "Does not report MOD-PAINTER-RESOURCE-PHOTO for the small vector icon."
       ]

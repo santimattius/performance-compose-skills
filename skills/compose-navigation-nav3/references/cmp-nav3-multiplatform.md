@@ -69,7 +69,7 @@ fun NavigationRoot() {
 }
 ```
 
-ViewModel integration requires `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose` **2.10.0** — see [cmp-architecture-boundary.md](../compose-architecture/references/cmp-architecture-boundary.md).
+ViewModel integration requires `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose` **2.10.0** — see [cmp-architecture-boundary.md](../../compose-architecture/references/cmp-architecture-boundary.md).
 
 ---
 
