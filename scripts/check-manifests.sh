@@ -75,14 +75,16 @@ if agents is not None:
 
 versions = {}
 def ver(label, v):
-    if not isinstance(v, str) or not v.strip():
-        err(f"{label}: version is missing or not a non-empty string")
+    if v is None:
+        err(f"{label}: version is missing")
+    elif not isinstance(v, str) or not v.strip():
+        err(f"{label}: version must be a non-empty string")
     else:
         versions[label] = v
 
 if claude is not None: ver(f"{CLAUDE_PLUGIN} version", claude.get("version"))
 if market is not None: ver(f"{CLAUDE_MARKET} version", market.get("version"))
-if market_entry is not None: ver(f"{CLAUDE_MARKET} plugin entry version", market_entry.get("version"))
+if market_entry is not None: ver(f"{CLAUDE_MARKET} plugins[{market['plugins'].index(market_entry)}].version", market_entry.get("version"))
 if codex is not None: ver("plugin.json version", codex.get("version"))
 if gemini is not None: ver("gemini-extension.json version", gemini.get("version"))
 if len(set(versions.values())) > 1:
