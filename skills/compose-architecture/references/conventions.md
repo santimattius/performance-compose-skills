@@ -30,8 +30,8 @@ fun Badge(text: String, modifier: Modifier = Modifier, icon: (@Composable () -> 
 
 | Prefer | Avoid |
 |--------|-------|
-| `@Immutable data class XxxUi(...)` | Mutable classes in parameters |
-| `ImmutableList<T>` | `List<T>` in UiState |
+| Flat `data class XxxUi(val ...)` (no annotation needed) | Mutable classes (`var`) in parameters |
+| Standard `List<T>`, same instance when unchanged | `ImmutableList<T>` / `@Immutable` on collection-holding UiState (`O(N)` `.equals()`) |
 | Lambda callbacks | Passing ViewModel/repository |
 | `@Stable` on state holders | Raw interfaces without `@Stable` |
 

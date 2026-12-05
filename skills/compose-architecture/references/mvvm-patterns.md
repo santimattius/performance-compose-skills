@@ -40,13 +40,13 @@ val uiState: StateFlow<UiState> = repository.observe()
 ## UiState Design
 
 - Single data class per screen (or sealed hierarchy for distinct modes)
-- Mark stable: all `val`, stable property types, `@Immutable` on data classes
-- Use `ImmutableList` for collections
+- All properties `val`; mutable fields must be Compose state, never plain `var`
+- Use standard `List<T>` for collections — Strong Skipping compares it with `===` (`O(1)`); `ImmutableList`/`@Immutable` force `O(N)` `.equals()`
+- Flat `val`-only data classes are already inferred stable — do not annotate them
 
 ```kotlin
-@Immutable
 data class CoursesUiState(
-    val courses: ImmutableList<CourseUi> = persistentListOf(),
+    val courses: List<CourseUi> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
 )

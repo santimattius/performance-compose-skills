@@ -1,7 +1,7 @@
 ---
 name: compose-navigation-nav3
 description: >
-  Jetpack Compose Navigation 3 (Nav3 1.0.0 stable, Android-only as of Nav3 1.0.0): NavKey,
+  Jetpack Compose Navigation 3 (Nav3 1.x stable — latest stable 1.2.0 per official docs, Android-only): NavKey,
   NavDisplay, NavBackStack, SceneStrategy, ViewModel decorators, process-death safety,
   and Nav2→Nav3 migration. CMP Nav3 available via org.jetbrains.androidx.navigation3 1.0.0-alpha05
   from CMP 1.10+. Trigger: when implementing navigation in Compose with Nav3, migrating from Nav2,
@@ -13,7 +13,7 @@ metadata:
   version: "1.1"
 ---
 
-> **VALIDATED 2026-05 · Nav3 1.0.0 (stable, Android) · CMP Nav3 1.0.0-alpha05 (CMP 1.10+)**
+> **VALIDATED 2026-12 · Nav3 1.x stable (latest 1.2.0, Android) · CMP Nav3 1.0.0-alpha05 (CMP 1.10+, unchanged — re-verify)**
 
 > ⚠️ **`androidx.navigation3` is Android-only.** For Compose Multiplatform, use `org.jetbrains.androidx.navigation3:navigation3-ui` (CMP 1.10+ / alpha) or see [CMP alternatives](references/cmp-alternatives.md).
 
@@ -106,7 +106,7 @@ Use this skill when:
 | Source set | Status | Notes |
 |------------|--------|-------|
 | `commonMain` | ⚠️ | CMP Nav3 alpha: `org.jetbrains.androidx.navigation3:navigation3-ui` 1.0.0-alpha05 (CMP 1.10+) |
-| `androidMain` | ✅ | Full skill content applies; use `androidx.navigation3:navigation3-compose` (stable 1.0.0) |
+| `androidMain` | ✅ | Full skill content applies; use `androidx.navigation3:navigation3-compose` (stable 1.x, latest 1.2.0) |
 | `iosMain` | ⚠️ | CMP Nav3 alpha only; or use Decompose/Voyager for stable production nav |
 | `desktopMain` | ⚠️ | CMP Nav3 alpha only; same alternatives apply |
 | `wasmJsMain` | ⚠️ | CMP Nav3 alpha only; same alternatives apply |
@@ -230,9 +230,9 @@ Confirm in `build.gradle.kts` before enabling Nav3. Using a lower `compileSdk` w
 
 | Feature | Nav2 | Nav3 Status |
 |---------|------|-------------|
-| Deep links | ✅ Supported | ❌ Not supported in 1.0.0 |
-| Nested nav graphs > 1 level | ✅ Supported | ❌ Not supported |
-| Shared destinations across backstacks | ✅ Possible | ❌ Not supported |
+| Deep links | ✅ Supported | ✅ Supported, manual wiring: `DeepLinkRequest` + `UriDeepLinkMatcher` → `MatchResult` → push keys (official recipes: static URI, URI args, synthetic back stack, custom matcher) |
+| Nested nav graphs | ✅ Supported | ❌ No graph concept — model flows with `NavKey`s and per-tab back stacks |
+| Multiple back stacks (bottom-nav tabs) | ✅ `saveState`/`restoreState` | ✅ One back stack per top-level route (official `multiple-backstacks` recipe) |
 | `NavController.navigate(route: String)` | ✅ Supported | ❌ Replaced by back-stack mutation |
 | `SavedStateHandle` argument injection | ✅ Supported | ❌ Use NavKey data class fields instead |
 
@@ -347,7 +347,7 @@ NavDisplay(
 ```bash
 # Add Nav3 to your project (libs.versions.toml)
 # [versions]
-# navigation3 = "1.0.0"
+# navigation3 = "1.2.0"  # latest stable per official docs; confirm with `android docs fetch kb://android/jetpack/androidx/versions/stable-channel`
 # [libraries]
 # androidx-navigation3-compose = { group = "androidx.navigation3", name = "navigation3-compose", version.ref = "navigation3" }
 
@@ -382,11 +382,11 @@ NavDisplay(
 
 ## Validation
 
-- **Validated**: 2026-05
+- **Validated**: 2026-12 (stable line confirmed via `android docs`; deep-link and multiple-back-stack support confirmed via the official Navigation 3 recipes)
 - **Target**: Kotlin 2.0.20+, Compose BOM 2026.05.xx, compileSdk 36, minSdk 23
-- **Stable APIs**: Nav3 1.0.0 — `NavKey`, `NavDisplay`, `rememberNavBackStack`, `NavBackStack`, `entryProvider`, `SinglePaneSceneStrategy`, `ListDetailSceneStrategy`, `DialogSceneStrategy`
+- **Stable APIs**: Nav3 1.x (latest stable 1.2.0) — `NavKey`, `NavDisplay`, `rememberNavBackStack`, `NavBackStack`, `entryProvider`, `SinglePaneSceneStrategy`, `ListDetailSceneStrategy`, `DialogSceneStrategy`
 - **Experimental/Alpha**: `rememberListDetailSceneStrategy` — `@ExperimentalMaterial3AdaptiveApi` as of 2026-05
 - **Not in core**: `BottomSheetSceneStrategy` — copy from Nav3 recipes/samples
-- **Unsupported (Nav3 1.0.0)**: Deep links, nested nav graphs > 1 level, shared destinations across backstacks
+- **Not built in**: Nav2-style nested nav graphs; deep links and multiple back stacks are supported through official recipes (manual wiring), not a single `navigate(deepLink)` call
 - **SDK requirements**: `compileSdk = 36`, `minSdk = 23`
 - **Review cadence**: Quarterly

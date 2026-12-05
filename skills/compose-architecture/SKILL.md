@@ -44,15 +44,15 @@ fun CoursesScreen(viewModel: CoursesViewModel = hiltViewModel()) {
     CoursesContent(state = uiState, onAction = viewModel::onAction)
 }
 
-// Stable UiState: all val properties + ImmutableList → composables are skippable
-@Immutable
+// Flat UiState: all `val` properties + standard List. Strong Skipping (default since
+// Kotlin 2.0.20) skips on `===` when the same instance is passed — no annotation needed.
 data class CoursesUiState(
     val isLoading: Boolean = false,
-    val courses: ImmutableList<CourseUi> = persistentListOf(), // kotlinx.collections.immutable
+    val courses: List<CourseUi> = emptyList(),
     val error: String? = null,
 )
 
-// WRONG — collectAsState collects forever AND mutable List makes composables non-skippable
+// WRONG — collectAsState collects forever, even when the app is backgrounded
 @Composable
 fun CoursesScreen(viewModel: CoursesViewModel = hiltViewModel()) {
     // collectAsState: collects even when app is backgrounded → wasted CPU/battery
@@ -199,29 +199,30 @@ val navigationEvent: SharedFlow<String> = _navigationEvent
 
 ### 6. Stable UI models
 
-All properties MUST be `val`. Use `ImmutableList<T>` from `kotlinx.collections.immutable` or an `@Immutable` wrapper for list fields. Types with `var` properties are always inferred unstable — composables receiving them can never be skipped.
+All properties MUST be `val`. Use standard `List<T>` for collection fields. Under Strong Skipping Mode (default since Kotlin 2.0.20) unstable parameters are still skipped via `===` when the same instance is passed, while `ImmutableList`, `@Immutable`, and `@Stable` switch the comparison to structural `.equals()` — `O(N)` on every recomposition pass, and twice when a parent unwraps the list for a child composable. `var` properties must be Compose state (`mutableStateOf`), never plain `var`s.
 
 ```kotlin
-// CORRECT — fully stable
-@Immutable
+// CORRECT — flat data classes with val primitives/String are already inferred stable
 data class CourseUi(
     val id: String,
     val title: String,
     val isBookmarked: Boolean,
 )
 
-@Immutable
+// CORRECT — standard List: skips via O(1) `===` when the instance is unchanged
 data class CoursesUiState(
-    val courses: ImmutableList<CourseUi> = persistentListOf(),
+    val courses: List<CourseUi> = emptyList(),
     val isLoading: Boolean = false,
 )
 
-// WRONG — var makes the whole class unstable
+// WRONG — plain `var` is an unobservable mutation (breaks the stability contract)
 data class CoursesUiState(
-    var isLoading: Boolean = false, // var = unstable
-    val courses: List<CourseUi> = emptyList(), // mutable List = unstable
+    var isLoading: Boolean = false,
+    val courses: List<CourseUi> = emptyList(),
 )
 ```
+
+> **When `@Immutable`/`@Stable` IS justified**: only on small, flat models from a non-Compose module (compiler cannot infer stability) whose instances are re-allocated on every emission (Room, reducers) and whose `.equals()` is trivially `O(1)`. Never on models holding large collections or deep graphs. Do not strip existing annotations from non-lazy or small-collection models either — remove them only when the model feeds a lazy layout with a large dataset. See `compose-composition-core/references/stability-and-skipping.md`.
 
 ### 7. Hoist state high, read state low
 
@@ -320,7 +321,7 @@ _uiState.value = _uiState.value.copy(isLoading = false, courses = newCourses)
 |---------|-----|------------|
 | `collectAsState()` | `collectAsStateWithLifecycle()` | Collects forever vs. stops on STOPPED lifecycle |
 | `SharingStarted.Eagerly` in `stateIn` | `WhileSubscribed(5_000)` | Pipeline active with no UI → wasted CPU/battery |
-| `List<T>` in UiState | `ImmutableList<T>` or `@Immutable` wrapper | Composable always non-skippable (unstable type) |
+| `ImmutableList<T>` / `@Immutable` on UiState holding collections | Standard `List<T>` (reuse the same instance when unchanged) | Forces `O(N)` `.equals()` per recomposition instead of `O(1)` `===` |
 | `var` properties in UiState data class | All `val` — use `MutableState` for reactive fields | Entire class inferred unstable |
 | ViewModel instance passed to child composable | Pass `state: UiState` + `onAction: (Action) -> Unit` | Non-previewable, non-testable child |
 | `AndroidViewModel` | `ViewModel` + `@HiltViewModel` constructor injection | Framework coupling, test friction |
@@ -357,7 +358,7 @@ class CoursesViewModel @Inject constructor(
                 courses = state.courses.map { course ->
                     if (course.id == courseId) course.copy(isBookmarked = !course.isBookmarked)
                     else course
-                }.toPersistentList()
+                }
             )
         }
     }
@@ -367,10 +368,9 @@ class CoursesViewModel @Inject constructor(
 ### MVI — reducer pattern
 
 ```kotlin
-@Immutable
 data class CoursesState(
     val isLoading: Boolean = false,
-    val courses: ImmutableList<CourseUi> = persistentListOf(),
+    val courses: List<CourseUi> = emptyList(),
     val error: String? = null,
 )
 
@@ -387,7 +387,7 @@ sealed interface CoursesChange {
 
 private fun CoursesState.reduce(change: CoursesChange): CoursesState = when (change) {
     CoursesChange.Loading -> copy(isLoading = true, error = null)
-    is CoursesChange.Data -> copy(isLoading = false, courses = change.courses.toPersistentList(), error = null)
+    is CoursesChange.Data -> copy(isLoading = false, courses = change.courses, error = null)
     is CoursesChange.Failure -> copy(isLoading = false, error = change.message)
 }
 ```
@@ -418,16 +418,14 @@ fun CourseCard(
 ### UiState with nested sub-state
 
 ```kotlin
-// Each composable section receives only its slice — no over-passing
-@Immutable
+// Each composable section receives only its slice — no over-passing.
+// Flat data classes of val primitives/String are inferred stable; no annotations needed.
 data class UserProfileUiState(
     val header: Header,
     val details: Details,
 ) {
-    @Immutable
     data class Header(val fullName: String, val avatarUrl: String?)
 
-    @Immutable
     data class Details(val followersCount: Int, val bio: String)
 }
 ```
@@ -441,9 +439,6 @@ No CLI commands are specific to this skill. Relevant Gradle dependencies:
 ```kotlin
 // Lifecycle-aware state collection
 implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.+")
-
-// Stable collections for UiState
-implementation("org.jetbrains.kotlinx:kotlinx-collections-immutable:0.3.7")
 
 // Hilt ViewModel injection (androidMain only — Android-only)
 implementation("com.google.dagger:hilt-android:2.51.+")
@@ -485,6 +480,6 @@ implementation("androidx.hilt:hilt-navigation-compose:1.2.+")
 
 - **Validated**: 2026-05
 - **Target**: Kotlin 2.0.20+, Compose BOM 2026.05.xx, lifecycle-runtime-compose 2.8+
-- **Stable APIs**: `collectAsStateWithLifecycle`, `stateIn`, `WhileSubscribed`, `@HiltViewModel`, `@Stable`, `@Immutable`, `ImmutableList` (kotlinx.collections.immutable)
+- **Stable APIs**: `collectAsStateWithLifecycle`, `stateIn`, `WhileSubscribed`, `@HiltViewModel`, `@Stable` (state holders only)
 - **Not Recommended**: `AndroidViewModel` (official docs 2026-05), `collectAsState()` (use lifecycle-aware variant), `SharingStarted.Eagerly`
 - **Review cadence**: Quarterly

@@ -84,7 +84,7 @@ ViewModel integration requires `org.jetbrains.androidx.lifecycle:lifecycle-viewm
 | rememberViewModelStoreNavEntryDecorator | ✅ | ✅ (requires lifecycle-viewmodel-compose 2.10.0) |
 | SceneStrategy (ListDetail, Dialog) | ✅ | ✅ |
 | BottomSheetSceneStrategy | Copy from recipes | Copy from recipes |
-| Deep links | ❌ (1.0.0) | ❌ (alpha) |
+| Deep links | ✅ (manual wiring via official recipes; Android Activity/Intent based) | ❌ (alpha — unverified) |
 
 ---
 

@@ -3,7 +3,7 @@
 > For CMP projects not yet ready for `org.jetbrains.androidx.navigation3` alpha, or needing stable navigation on all targets.
 > Canonical CMP platform rules: [`../../_shared/cmp-platform.md`](../../_shared/cmp-platform.md)
 
-**Context**: `androidx.navigation3:navigation3-compose` (Android stable 1.0.0) is Android-only. For Compose Multiplatform sharing navigation across platforms, use CMP Nav3 (alpha) or one of the alternatives below.
+**Context**: `androidx.navigation3:navigation3-compose` (Android stable 1.x, latest 1.2.0) is Android-only. For Compose Multiplatform sharing navigation across platforms, use CMP Nav3 (alpha) or one of the alternatives below.
 
 > **This repo does NOT teach these libraries** — we only document the trade-offs so you can make an informed choice. For production usage, consult each library's official documentation.
 
