@@ -235,7 +235,7 @@ enabled = true
 
 The plugin (`plugin.json` + `.agents/plugins/marketplace.json`) discovers the root `skills/` directory; `skills/_shared/` comes along because the whole repo is installed. Remove with `codex plugin marketplace remove performance-compose-skills`.
 
-Maintainers: run `./scripts/check-manifests.sh` before releasing to validate all manifests and versions.
+Maintainers: run `./scripts/check-manifests.sh` before releasing to validate all manifests (JSON objects, names, versions, descriptions, `contextFileName` = `AGENTS.md`) and the skills layout.
 
 **Option A — skills CLI**
 

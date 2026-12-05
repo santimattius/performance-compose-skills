@@ -15,52 +15,96 @@ def err(msg):
     errors.append(msg)
 
 def load(path):
+    """Load a manifest; return a dict, or None after recording an error."""
     if not os.path.isfile(path):
         err(f"{path}: file is missing")
         return None
     try:
         with open(path, encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
     except ValueError as e:
-        err(f"{path}: invalid JSON ({e})")
+        err(f"{path}: invalid JSON: {e}")
         return None
+    if not isinstance(data, dict):
+        err(f"{path}: expected a JSON object")
+        return None
+    return data
 
-claude = load(".claude-plugin/plugin.json")
-market = load(".claude-plugin/marketplace.json")
+def plugin_entries(path, manifest):
+    """Return the marketplace `plugins` list (non-empty, objects only) or None."""
+    entries = manifest.get("plugins")
+    if not isinstance(entries, list) or not entries:
+        err(f"{path}: 'plugins' must be a non-empty list")
+        return None
+    if not all(isinstance(e, dict) for e in entries):
+        err(f"{path}: every 'plugins' entry must be a JSON object")
+        return None
+    return entries
+
+def find_entry(path, entries):
+    entry = next((e for e in entries if e.get("name") == NAME), None)
+    if entry is None:
+        err(f"{path}: no plugin entry named {NAME!r}")
+    return entry
+
+CLAUDE_PLUGIN = ".claude-plugin/plugin.json"
+CLAUDE_MARKET = ".claude-plugin/marketplace.json"
+CODEX_MARKET = ".agents/plugins/marketplace.json"
+
+claude = load(CLAUDE_PLUGIN)
+market = load(CLAUDE_MARKET)
 codex = load("plugin.json")
 gemini = load("gemini-extension.json")
-agents = load(".agents/plugins/marketplace.json")
+agents = load(CODEX_MARKET)
+
+market_entry = None
+if market is not None:
+    entries = plugin_entries(CLAUDE_MARKET, market)
+    if entries is not None:
+        market_entry = find_entry(CLAUDE_MARKET, entries)
+
+agents_entry = None
+if agents is not None:
+    entries = plugin_entries(CODEX_MARKET, agents)
+    if entries is not None:
+        agents_entry = find_entry(CODEX_MARKET, entries)
 
 versions = {}
 def ver(label, v):
-    if not v:
-        err(f"{label}: version is missing")
+    if not isinstance(v, str) or not v.strip():
+        err(f"{label}: version is missing or not a non-empty string")
     else:
         versions[label] = v
 
-if claude: ver(".claude-plugin/plugin.json version", claude.get("version"))
-if market:
-    ver(".claude-plugin/marketplace.json version", market.get("version"))
-    plugins = market.get("plugins") or []
-    ver(".claude-plugin/marketplace.json plugins[0].version", plugins[0].get("version") if plugins else None)
-if codex: ver("plugin.json version", codex.get("version"))
-if gemini: ver("gemini-extension.json version", gemini.get("version"))
+if claude is not None: ver(f"{CLAUDE_PLUGIN} version", claude.get("version"))
+if market is not None: ver(f"{CLAUDE_MARKET} version", market.get("version"))
+if market_entry is not None: ver(f"{CLAUDE_MARKET} plugin entry version", market_entry.get("version"))
+if codex is not None: ver("plugin.json version", codex.get("version"))
+if gemini is not None: ver("gemini-extension.json version", gemini.get("version"))
 if len(set(versions.values())) > 1:
     err("version mismatch: " + ", ".join(f"{k}={v}" for k, v in versions.items()))
 
 names = {}
-if claude: names[".claude-plugin/plugin.json"] = claude.get("name")
-if market:
-    names[".claude-plugin/marketplace.json"] = market.get("name")
-    p = market.get("plugins") or []
-    names[".claude-plugin/marketplace.json plugins[0]"] = p[0].get("name") if p else None
-if codex: names["plugin.json"] = codex.get("name")
-if gemini: names["gemini-extension.json"] = gemini.get("name")
-if agents:
-    names[".agents/plugins/marketplace.json"] = agents.get("name")
+if claude is not None: names[CLAUDE_PLUGIN] = claude.get("name")
+if market is not None: names[CLAUDE_MARKET] = market.get("name")
+if codex is not None: names["plugin.json"] = codex.get("name")
+if gemini is not None: names["gemini-extension.json"] = gemini.get("name")
+if agents is not None: names[CODEX_MARKET] = agents.get("name")
 for k, v in names.items():
     if v != NAME:
         err(f"{k}: name is {v!r}, expected {NAME!r}")
+
+descriptions = {}
+for label, m in ((CLAUDE_PLUGIN, claude), ("plugin.json", codex), ("gemini-extension.json", gemini)):
+    if m is None:
+        continue
+    d = m.get("description")
+    if not isinstance(d, str) or not d.strip():
+        err(f"{label}: description is missing or not a non-empty string")
+    else:
+        descriptions[label] = d
+if len(set(descriptions.values())) > 1:
+    err("description mismatch: " + ", ".join(descriptions))
 
 if codex:
     if codex.get("$schema") != SCHEMA:
@@ -68,35 +112,35 @@ if codex:
     if "skills" in codex:
         err("plugin.json: must not define 'skills' (portable packages discover root skills/)")
 
-if agents:
-    entries = agents.get("plugins") or []
-    entry = next((e for e in entries if e.get("name") == NAME), None)
-    if entry is None:
-        err(f".agents/plugins/marketplace.json: no plugin entry named {NAME!r}")
-    else:
-        src = entry.get("source") or {}
-        if src.get("path") != "./":
-            err(f".agents/plugins/marketplace.json: source.path is {src.get('path')!r}, expected './'")
-        pol = entry.get("policy") or {}
-        for key in ("installation", "authentication"):
-            if not pol.get(key):
-                err(f".agents/plugins/marketplace.json: policy.{key} is missing")
-        if not entry.get("category"):
-            err(".agents/plugins/marketplace.json: category is missing")
+if agents_entry is not None:
+    entry = agents_entry
+    src = entry.get("source")
+    src = src if isinstance(src, dict) else {}
+    if src.get("path") != "./":
+        err(f"{CODEX_MARKET}: source.path is {src.get('path')!r}, expected './'")
+    pol = entry.get("policy")
+    pol = pol if isinstance(pol, dict) else {}
+    for key in ("installation", "authentication"):
+        if not pol.get(key):
+            err(f"{CODEX_MARKET}: policy.{key} is missing")
+    if not entry.get("category"):
+        err(f"{CODEX_MARKET}: category is missing")
 
-if gemini:
+if gemini is not None:
     ctx = gemini.get("contextFileName")
-    if ctx and not os.path.isfile(ctx):
+    if ctx != "AGENTS.md":
+        err(f"gemini-extension.json: contextFileName is {ctx!r}, expected 'AGENTS.md'")
+    elif not os.path.isfile(ctx):
         err(f"gemini-extension.json: contextFileName {ctx!r} does not exist")
 
 if not os.path.isdir("skills"):
     err("skills/: directory is missing")
 else:
     for d in sorted(os.listdir("skills")):
-        p = os.path.join("skills", d)
-        if d == "_shared" or not os.path.isdir(p):
+        skill_dir = os.path.join("skills", d)
+        if d == "_shared" or not os.path.isdir(skill_dir):
             continue
-        sk = os.path.join(p, "SKILL.md")
+        sk = os.path.join(skill_dir, "SKILL.md")
         if not os.path.isfile(sk):
             err(f"{sk}: file is missing")
             continue
@@ -109,10 +153,12 @@ else:
         elif n.group(1).strip("\"'") != d:
             err(f"{sk}: frontmatter name {n.group(1)!r} does not match directory {d!r}")
 
+if not errors and not versions:
+    err("no versions found")
 if errors:
     print("check-manifests: FAILED", file=sys.stderr)
     for e in errors:
         print(f"  - {e}", file=sys.stderr)
     sys.exit(1)
-print("check-manifests: OK (version " + next(iter(set(versions.values()))) + ")")
+print("check-manifests: OK (version " + next(iter(versions.values())) + ")")
 PY
