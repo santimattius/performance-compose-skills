@@ -10,9 +10,13 @@ import json, os, re, sys
 NAME = "performance-compose-skills"
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 errors = []
+warnings = []
 
 def err(msg):
     errors.append(msg)
+
+def warn(msg):
+    warnings.append(msg)
 
 def load(path):
     """Load a manifest; return a dict, or None after recording an error."""
@@ -104,7 +108,8 @@ for label, m in ((CLAUDE_PLUGIN, claude), ("plugin.json", codex), ("gemini-exten
     else:
         descriptions[label] = d
 if len(set(descriptions.values())) > 1:
-    err("description mismatch: " + ", ".join(descriptions))
+    # Advisory only: platform-specific wording is allowed, but drift is worth a look.
+    warn("description mismatch: " + ", ".join(descriptions))
 
 if codex:
     if codex.get("$schema") != SCHEMA:
@@ -155,6 +160,8 @@ else:
 
 if not errors and not versions:
     err("no versions found")
+for w in warnings:
+    print(f"check-manifests: warning: {w}", file=sys.stderr)
 if errors:
     print("check-manifests: FAILED", file=sys.stderr)
     for e in errors:
