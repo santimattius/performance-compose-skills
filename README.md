@@ -68,6 +68,28 @@ Full paths, native commands, and troubleshooting: **[docs/INSTALL.md](docs/INSTA
 /plugin install performance-compose-skills@performance-compose-skills
 ```
 
+### Gemini CLI (extension)
+
+```bash
+gemini extensions install https://github.com/santimattius/performance-compose-skills
+gemini extensions update performance-compose-skills
+```
+
+### Codex (plugin marketplace)
+
+```bash
+codex plugin marketplace add santimattius/performance-compose-skills
+```
+
+Then install/enable the plugin from the Plugins directory (`/plugins` in Codex), or per repo in `.codex/config.toml`:
+
+```toml
+[plugins."performance-compose-skills@performance-compose-skills"]
+enabled = true
+```
+
+Manage the marketplace with `codex plugin marketplace list|upgrade|remove`.
+
 ### Project registry
 
 Add [AGENTS.md](AGENTS.md) to your Android repo (or symlink it) so agents load the skill index and the Composition → Layout → Drawing rule before writing Compose code.
