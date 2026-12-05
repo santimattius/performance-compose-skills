@@ -9,8 +9,15 @@ For each hit, build a `raw_signal` (`pattern_id`, `file`, `line`, `snippet`, `so
 | pattern_id | Ripgrep / review | Notes |
 |---|---|---|
 | COR-COMPOSITION-WRITE | `rg -n 'by remember.*MutableState' -t kotlin` then manual: assignment in `@Composable` body | Backwards-write |
-| COR-UNSTABLE-PARAM | Compiler `*-classes.txt` unstable lines; or `rg -n '@Composable' -A 5` + param types with `List`/`Map`/`Mutable` | Cross-check reports |
-| COR-LAZY-NO-KEY | `rg -n 'items\s*\([^)]+\)\s*\{' -t kotlin` without `key\s*=` on same line/block | LazyColumn/Grid |
+| COR-UNSTABLE-PARAM | Compiler `*-classes.txt` unstable lines; or `rg -n '@Composable' -A 5` + param types with `Mutable*`/`var` classes | Cross-check reports. **Discard** standard `List`/`Set`/`Map` params when Strong Skipping is on (Kotlin ≥ 2.0.20, not disabled): they skip via `===`. Keep only when Strong Skipping is off, or a new instance is allocated every recomposition |
+| COR-LAZY-NO-KEY | `rg -n 'items\s*\([^)]+\)\s*\{' -t kotlin` without `key\s*=` on same line/block | LazyColumn/Grid/Pager only — never `Column`/`Row` loops |
+| COR-LAZY-NO-CONTENTTYPE | `items`/`itemsIndexed` in a lazy container without `contentType` | LazyColumn/LazyRow/lazy grids only (Pager has no `contentType`); heterogeneous item types matter most |
+| COR-LAZY-INDEXOF | `rg -n '\.indexOf\(' -t kotlin` inside `items { }` | Use `itemsIndexed` |
+| COR-LAZY-SELECTION-STATELIST | `rg -n 'mutableStateListOf<(String\|Int\|Long)>' -t kotlin -A 6` + `.contains(`/`.remove(` in `items { }` | Use `Set` state + `() -> Boolean` provider |
+| COR-LAZY-FLOW-IN-ITEM | `rg -n 'collectAsState(WithLifecycle)?\(' -t kotlin` inside an item composable of a lazy list | Hoist above the list |
+| COR-DERIVED-SIZE | `rg -n 'derivedStateOf\s*\{\s*\w+\.(size\|isEmpty\(\))' -t kotlin` | `O(1)` read — drop wrapper |
+| COR-PRODUCESTATE-SNAPSHOTFLOW | `rg -n 'snapshotFlow' -t kotlin -B 4` with `produceState` wrapper for a synchronous derivation | Use `computedStateOf` (1.13+) / `derivedStateOf` |
+| COR-STABILITY-ANNOTATION-OVERUSE | `rg -n 'ImmutableList\|PersistentList\|persistentListOf\|toImmutableList' -t kotlin`; `rg -n '@(Immutable\|Stable)' -t kotlin -A 8` on classes holding `List`/`Set`/`Map` | Report only when the model feeds a lazy layout with a large dataset / deep collections; leave small or non-lazy models untouched |
 | COR-DERIVED-EQUAL | `rg -n 'derivedStateOf' -t kotlin -A 3` | Output same as input |
 | COR-STATIC-LOCAL-VARYING | `rg -n 'staticCompositionLocalOf' -t kotlin -A 5` | Runtime-varying provider |
 
@@ -21,6 +28,10 @@ For each hit, build a `raw_signal` (`pattern_id`, `file`, `line`, `snippet`, `so
 | MOD-ORDER | `rg -n 'Modifier\..*padding.*\.(size|width|height)' -t kotlin` | Heuristic; confirm intent |
 | MOD-DRAW-IN-COMPOSITION | Manual: expensive work before `drawLine`/`drawPath` outside lambda | Prefer `drawBehind { }` |
 | MOD-NEW-MODIFIER-PER-RECOMP | `rg -nU 'items[^{]*\{[^}]*Modifier\.' -t kotlin` | Hoist modifier when stable |
+| MOD-ONGLOBALLYPOSITIONED | `rg -n 'onGloballyPositioned' -t kotlin -A 5` | Prefer `onVisibilityChanged` / `onPlaced` / `onLayoutRectChanged`; extra weight if it writes `MutableState` |
+| MOD-BOXWITHCONSTRAINTS-LAZY | `rg -n 'BoxWithConstraints' -t kotlin -B 6` inside lazy items | Subcomposition per item; simple sizing → standard modifiers |
+| MOD-PAINTER-RESOURCE-PHOTO | `rg -n 'painterResource\(' -t kotlin -B 2` with raster drawables (`.png`/`.jpg`/`.webp`), esp. in lazy items | Use Coil `AsyncImage`; vectors/icons are fine |
+| MOD-CANVAS-DECORATIVE | `rg -n 'Canvas\(' -t kotlin -A 6` used only for a background behind content | Use `drawBehind`/`drawWithCache` |
 
 ## Effects — compose-effects
 
@@ -28,7 +39,9 @@ For each hit, build a `raw_signal` (`pattern_id`, `file`, `line`, `snippet`, `so
 |---|---|---|
 | EFF-LAUNCHED-EFFECT-UNIT | `rg -n 'LaunchedEffect\s*\(\s*Unit\s*\)' -t kotlin -A 5` | Body uses outer vars? |
 | EFF-GLOBAL-SCOPE | `rg -n 'GlobalScope\.|CoroutineScope\s*\(\s*Job\s*\(\s*\)\s*\)' -t kotlin` | Inside `@Composable` or effects |
-| EFF-DISPOSABLE-EMPTY-DISPOSE | `rg -nU 'DisposableEffect[\s\S]{0,200}onDispose\s*\{\s*\}' -t kotlin` | Missing cleanup |
+| EFF-DISPOSABLE-EMPTY-DISPOSE | `rg -nU 'DisposableEffect[\s\S]{0,200}onDispose\s*\{\s*\}' -t kotlin` | Missing cleanup, or synchronous work that belongs in `SideEffect` |
+| EFF-LAUNCHED-NONSUSPEND | `rg -nU 'LaunchedEffect\([^)]*\)\s*\{[^}]{0,120}\}' -t kotlin` whose body has no suspend call | Use `SideEffect` (`SideEffect(keys)` on Compose 1.12+) |
+| EFF-IMPRESSION-IN-LAZY | `rg -n 'LaunchedEffect\|DisposableEffect' -t kotlin -A 4` inside lazy items with analytics/log calls | Use `Modifier.onVisibilityChanged` with dwell |
 | EFF-COLLECT-NOT-LIFECYCLE | `rg -n '\.collectAsState\s*\(' -t kotlin` in `androidMain`/`main` | Not Screen+VM case |
 | EFF-RUNBLOCKING-IN-COMPOSE | `rg -n 'runBlocking\s*\{' -t kotlin` near `@Composable`/`LaunchedEffect` | ANR risk |
 
@@ -39,6 +52,8 @@ For each hit, build a `raw_signal` (`pattern_id`, `file`, `line`, `snippet`, `so
 | ANI-STATE-IN-COMPOSITION | `rg -n 'Animatable.*\.value' -t kotlin` in `@Composable` body | Defer to graphicsLayer |
 | ANI-ANIMATE-CONTENT-SIZE-MISUSE | Manual: `animateContentSize` + rapidly changing children | |
 | ANI-INFINITE-TRANSITION-LEAK | `rg -n 'rememberInfiniteTransition' -t kotlin -A 8` | Off-screen without disposal |
+| ANI-SIZE-OFFSET-RECOMPOSES | `rg -n 'animate(Dp\|Int\|Float)AsState' -t kotlin -A 8` then value passed to `Modifier.size/width/height/offset(` | Use `Modifier.layout`, `offset { }`, `animateBounds`, or lambda providers |
+| ANI-SHARED-IN-LAZY | `rg -n 'sharedBounds\|sharedElement' -t kotlin -B 6` inside lazy items without visibility gating | Gate with `onVisibilityChanged`; resolve scope once in the parent |
 
 ## Architecture — compose-architecture
 

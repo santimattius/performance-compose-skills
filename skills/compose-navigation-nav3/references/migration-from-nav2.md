@@ -13,13 +13,13 @@
 | `SavedStateHandle` args | `NavKey` data class fields |
 | `navOptions { launchSingleTop }` | Manual: check + remove existing + add |
 
-## Features NOT in Nav3 1.0.0
+## Features that work differently in Nav3 (validated 2026-12 against official Nav3 recipes)
 
 | Feature | Status |
 |---------|--------|
-| Deep links | ❌ Not supported |
-| Nested nav graphs > 1 level | ❌ Not supported |
-| Shared destinations across backstacks | ❌ Not supported |
+| Deep links | ✅ Supported with manual wiring: `DeepLinkRequest` + `UriDeepLinkMatcher` → `MatchResult` → push the matched `NavKey`s (recipes: static URI, URI args, synthetic back stack, custom matcher) |
+| Nested nav graphs | ❌ No graph concept — model flows with `NavKey`s |
+| Multiple back stacks | ✅ One back stack per top-level route (official `multiple-backstacks` recipe) |
 | String route navigation | ❌ Use typed NavKey |
 | `SavedStateHandle` injection | ❌ Use NavKey fields |
 

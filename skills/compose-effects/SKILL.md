@@ -244,6 +244,8 @@ Only use `derivedStateOf` when the output changes LESS FREQUENTLY than the input
 
 `SideEffect` runs after every SUCCESSFUL recomposition. Use exclusively for synchronizing non-Compose objects with the current composition state (analytics user properties, external SDK state).
 
+> Compose 1.12+ adds `SideEffect(keys) { }`, which re-runs only when a key changes. On `< 1.12` `SideEffect` takes no arguments — track the last value in a remembered holder. See [references/effects-performance.md](references/effects-performance.md).
+
 ```kotlin
 // ✅ Correct: analytics user property stays in sync with composition state
 @Composable
@@ -319,7 +321,11 @@ fun locationState(locationManager: LocationManager): State<Location?> =
 | Reading `listState.firstVisibleItemIndex` in composable body | `snapshotFlow { listState.firstVisibleItemIndex }.distinctUntilChanged()` in `LaunchedEffect` | Eliminates Composition rerun on every scroll pixel |
 | `LaunchedEffect(Unit)` with variables that change | Keys = all variables the effect reads | Stale closure — effect never sees new values |
 | Callback updates force effect restart | `rememberUpdatedState(callback)` — key stays stable, callback updates silently | Prevents costly effect cancel/relaunch |
-| `DisposableEffect` with empty `onDispose {}` | Use `LaunchedEffect` if no cleanup needed; add real cleanup to `onDispose` | Resource leak (observer never removed) |
+| `DisposableEffect` with empty `onDispose {}` | Synchronous work with no cleanup → `SideEffect` (`SideEffect(keys)` on Compose 1.12+); real cleanup → put it in `onDispose` | Resource leak (observer never removed) or wasted effect node |
+| `LaunchedEffect(id) { analytics.track(id) }` for a non-suspend call | `SideEffect(id) { … }` (1.12+) or `SideEffect` with a remembered last-value check | Coroutine allocation + dispatch with no suspension |
+| Impression logging in `LaunchedEffect`/`DisposableEffect` inside lazy items | `Modifier.onVisibilityChanged(minFractionVisible, minDurationMs)` | Prefetched items fire false impressions |
+| Several `LaunchedEffect(Unit)` blocks in one composable | One `LaunchedEffect` with nested `launch { }` | Extra effect nodes and coroutine launchers |
+| `BroadcastReceiver`/listener registered per lazy item | Register once at screen level with `DisposableEffect` | Per-item registration cost and leaks |
 | `SideEffect { analytics.track(state) }` on scroll | `snapshotFlow { state }.distinctUntilChanged().collect { analytics.track(it) }` | Composition overhead on every frame |
 | `derivedStateOf { ... }` missing `remember` wrapper | Always wrap: `val x by remember { derivedStateOf { ... } }` | New derivedStateOf object every recomposition |
 | Long I/O work in `LaunchedEffect` on `Dispatchers.Main` | Switch to `Dispatchers.IO` inside; write state back on Main | Main thread block → UI jank |
@@ -415,6 +421,7 @@ fun NetworkStatusBanner(connectivityManager: ConnectivityManager) {
 There are no CLI commands specific to Compose effects. Use the Performance Toolchain above:
 
 - **Compose Compiler Reports**: add `freeCompilerArgs += ["-P", "plugin:androidx.compose.compiler.plugins.kotlin:reportsDestination=..."]` to `build.gradle.kts` — identifies restartable/skippable composable status.
+- **Android CLI docs**: `android docs search "Compose side effects"` then `android docs fetch kb://android/develop/ui/compose/side-effects`.
 - **Layout Inspector**: In Android Studio → View → Tool Windows → Layout Inspector. Use recomposition counts to verify `snapshotFlow` + `distinctUntilChanged()` reduces recompositions vs. direct state reads.
 
 ---
@@ -435,13 +442,15 @@ There are no CLI commands specific to Compose effects. Use the Performance Toolc
 | [references/README.md](references/README.md) | Index of all reference files |
 | [references/side-effects-catalog.md](references/side-effects-catalog.md) | Effect selection, LaunchedEffect, DisposableEffect, produceState |
 | [references/snapshot-flow-and-derived-state.md](references/snapshot-flow-and-derived-state.md) | `snapshotFlow`, `derivedStateOf`, `rememberUpdatedState` |
+| [references/effects-performance.md](references/effects-performance.md) | `SideEffect(keys)` (1.12+), effect cost/order, threading, lazy-list effects |
 
 ---
 
 ## Validation
 
-- **Validated**: 2026-05
+- **Validated**: 2026-12 (official Android docs via `android docs` + `jetpack-compose-performance` skill)
 - **Target**: Kotlin 2.0.20+, Compose BOM 2026.05.xx
+- **Version-gated**: `SideEffect(keys)` requires Compose 1.12+; `computedStateOf` requires 1.13+
 - **Stable APIs**: `LaunchedEffect`, `DisposableEffect`, `SideEffect`, `produceState`, `rememberUpdatedState`, `rememberCoroutineScope`, `snapshotFlow`, `derivedStateOf`
 - **Experimental/Alpha**: None in this skill
 - **Compiler note**: `DisposableEffect` compiler enforcement — `onDispose {}` block is required by the Compose compiler; omitting it is a compile error

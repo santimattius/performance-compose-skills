@@ -302,6 +302,10 @@ Text(
 | `tween` for button/gesture animations | `spring()` — physics handles interruption | Discontinuous animation on mid-flight tap |
 | Animated text without `TextMotion.Animated` | `TextStyle(textMotion = TextMotion.Animated)` | Incorrect text rendering under transforms |
 | `Animatable` inside `LazyColumn` without hoisting | Hoist `remember { Animatable(...) }` outside lazy layout | Re-triggers on every scroll recomposition |
+| `animateDpAsState` → `Modifier.size(value)` / `Modifier.offset(x = value)` | `Modifier.layout { }` / `Modifier.offset { IntOffset(…) }` / `Modifier.animateBounds` in a `LookaheadScope` | Subtree recomposes every frame; Layout only after fix |
+| Passing a raw animated `Float` to a child composable | Pass `() -> Float` and read it in the child's `graphicsLayer { }`/`offset { }` | Child recomposes every frame |
+| `sharedBounds`/`sharedElement` on every lazy item | Attach only after `Modifier.onVisibilityChanged` reports visible; read `LocalSharedTransitionScope` once in the parent | Lookahead + tracking cost on off-screen prefetched items |
+| `composed { remember { Animatable } }` in a custom modifier | `Animatable` as a `Modifier.Node` property, launched in `onAttach()` | Per-node subcomposition + `remember` overhead |
 
 ---
 
@@ -463,6 +467,10 @@ grep -i "unstable" build/compose_compiler/*-classes.txt
 
 # Profile animation jank — always on release build
 ./gradlew :app:connectedReleaseAndroidTest  # Macrobenchmark frame timing
+
+# Android CLI: official docs and a Perfetto system trace of frame lifecycle (release/profileable build)
+android docs search "Compose animation performance"
+android profiler systemtrace   # run `android help profiler` for subcommands
 ```
 
 ---
@@ -484,12 +492,13 @@ grep -i "unstable" build/compose_compiler/*-classes.txt
 | [references/README.md](references/README.md) | Index of all reference files |
 | [references/animation-apis.md](references/animation-apis.md) | API selection, labels, AnimatedVisibility |
 | [references/graphics-layer-performance.md](references/graphics-layer-performance.md) | Phase-aware animation, `graphicsLayer` lambda |
+| [references/phase-deferral-and-shared-transitions.md](references/phase-deferral-and-shared-transitions.md) | Offset/size deferral, `animateBounds`, lambda providers, shared transitions in lazy lists |
 
 ---
 
 ## Validation
 
-- **Validated**: 2026-05
+- **Validated**: 2026-12 (official Android docs via `android docs` + `jetpack-compose-performance` skill)
 - **Target**: Kotlin 2.0.20+, Compose BOM 2026.05.xx
 - **Stable APIs**: `animate*AsState`, `updateTransition`, `AnimatedVisibility`, `AnimatedContent`, `Animatable`, `rememberInfiniteTransition`, `AnimationSpec` family, `graphicsLayer { }` lambda, `CompositingStrategy`
 - **Notes**: `Crossfade` is still present but `AnimatedContent` is the modern preferred replacement for content transitions. `label` parameter mandatory since Compose 1.4.

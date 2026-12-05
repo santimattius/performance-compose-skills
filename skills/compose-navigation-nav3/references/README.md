@@ -6,4 +6,4 @@
 | [scene-strategies.md](scene-strategies.md) | SinglePane, ListDetail, Dialog, custom BottomSheet |
 | [migration-from-nav2.md](migration-from-nav2.md) | Nav2→Nav3 mapping, unsupported features |
 
-> **VALIDATED 2026-05 · Nav3 1.0.0 (stable)**
+> **VALIDATED 2026-12 · Nav3 1.x stable (latest 1.2.0)**

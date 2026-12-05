@@ -58,7 +58,7 @@ onNode(hasRole(Role.Switch)).assertIsOn()
 
 ## Screenshot Testing
 
-Official Compose screenshot API is **alpha** (0.0.1-alpha14). Production CI:
+Official Compose Preview Screenshot Testing is **alpha** (`com.android.compose.screenshot` 0.0.1-alpha16; deprecated from AGP 9.5.0-alpha03 in favor of AGP test suites). Production CI:
 
 | Tool | Notes |
 |------|-------|

@@ -11,8 +11,8 @@
 <!-- Tier 1: Foundations -->
 | Skill | Trigger | Link |
 |-------|---------|------|
-| `compose-composition-core` | State, recomposition, stability, CompositionLocal, `retain`, `derivedStateOf`, backwards-write, `commonMain` remember platform leaks, `CMP-REMEMBER-PLATFORM-LEAK` | [SKILL.md](skills/compose-composition-core/SKILL.md) |
-| `compose-modifier-system` | Custom modifiers, `ModifierNodeElement`, layout/draw phase work, `graphicsLayer`, drawing APIs, KMP modifier patterns | [SKILL.md](skills/compose-modifier-system/SKILL.md) |
+| `compose-composition-core` | State, recomposition, stability (Strong Skipping, `ImmutableList` pitfalls), CompositionLocal, `retain`, `derivedStateOf`/`computedStateOf`, lazy `key`/`contentType`, backwards-write, `commonMain` remember platform leaks, `CMP-REMEMBER-PLATFORM-LEAK` | [SKILL.md](skills/compose-composition-core/SKILL.md) |
+| `compose-modifier-system` | Custom modifiers, `ModifierNodeElement`, layout/draw phase work, `onVisibilityChanged`/`onLayoutRectChanged`, `AsyncImage` vs `painterResource`, `graphicsLayer`, drawing APIs, KMP modifier patterns | [SKILL.md](skills/compose-modifier-system/SKILL.md) |
 
 <!-- Tier 2: Runtime -->
 | Skill | Trigger | Link |
@@ -30,7 +30,7 @@
 <!-- Tier 4: Cross-cutting -->
 | Skill | Trigger | Link |
 |-------|---------|------|
-| `compose-previews-tooling` | `@Preview`, `@PreviewWrapper` (April 2026), `@PreviewParameter`, screenshot testing, Baseline Profiles, Compiler Reports, Composition Tracing, Macrobenchmark (Android-only); JetBrains `@Preview` + Compose Hot Reload (CMP); `runComposeUiTest` in `commonTest` | [SKILL.md](skills/compose-previews-tooling/SKILL.md) |
+| `compose-previews-tooling` | `@Preview`, `@PreviewWrapper` (unverified — do not assume), `@PreviewParameter`, screenshot testing, Baseline Profiles, Compiler Reports, Composition Tracing, Macrobenchmark (Android-only); JetBrains `@Preview` + Compose Hot Reload (CMP); `runComposeUiTest` in `commonTest` | [SKILL.md](skills/compose-previews-tooling/SKILL.md) |
 | `compose-quality` | Accessibility semantics, `mergeDescendants`, `customActions`, `liveRegion`, `traversalIndex`, UI tests, Paparazzi, Roborazzi; CMP iOS VoiceOver + `AccessibilitySyncOptions`; `runComposeUiTest` multiplatform; `iosMain` a11y with `performAccessibilityAudit()` | [SKILL.md](skills/compose-quality/SKILL.md) |
 
 <!-- Audit & Triage -->

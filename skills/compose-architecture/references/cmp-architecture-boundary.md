@@ -150,7 +150,7 @@ val uiState = _uiState.stateIn(
 ```
 
 - `MutableStateFlow` / `StateFlow` — fully multiplatform  
-- `kotlinx.collections.immutable` (`ImmutableList<T>`) — multiplatform; no changes  
+- `kotlinx.collections.immutable` (`ImmutableList<T>`) — multiplatform, but not recommended for UiState: prefer standard `List<T>` (Strong Skipping `===`)
 - `SharingStarted.WhileSubscribed(5_000)` — multiplatform  
 
 ---

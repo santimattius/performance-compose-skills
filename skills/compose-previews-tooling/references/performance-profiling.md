@@ -63,7 +63,7 @@ Measure startup, frame timing, energy on physical devices. Use `benchmark` build
 
 ## Screenshot Testing — ALPHA Warning
 
-> **ALPHA — androidx.compose.ui.test.screenshot 0.0.1-alpha14**: API may break. Requires AGP 8.5+ (9.0+ for IDE integration).
+> **ALPHA — Compose Preview Screenshot Testing (`com.android.compose.screenshot` 0.0.1-alpha16)**: API may break; deprecated from AGP 9.5.0-alpha03 in favor of AGP test suites. Requires AGP 8.5+ (9.0+ for IDE integration).
 
 **Stable CI alternatives:**
 

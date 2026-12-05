@@ -326,6 +326,12 @@ fun UserImage(image: String, modifier: Modifier = Modifier) {
 | `Modifier.drawBehind { drawRect(Brush.linearGradient(...)) }` | Move `Brush` creation into `drawWithCache { }` | Brush allocation every draw frame |
 | Measuring a child twice in custom layout | Read intrinsics instead, or restructure logic | Runtime crash in debug |
 | Using dp values directly in draw operations | Convert with `density.run { xDp.toPx() }` | Wrong pixel coordinates |
+| `onGloballyPositioned` for visibility/impressions | `Modifier.onVisibilityChanged(minFractionVisible, minDurationMs)` | Callback every frame while an ancestor scrolls |
+| Coordinates cached in `MutableState` from `onGloballyPositioned`/`onPlaced` | `onLayoutRectChanged(throttleMillis)`, `requireLayoutCoordinates()` in a `Modifier.Node`, or `pointerInput` offset | Redundant callbacks, 1-frame lag, backwards write |
+| Decorative `Canvas` / wrapper `Box` for a background | `Modifier.drawBehind` / `drawWithCache` / modifier on the child | Extra layout node (measure + place + snapshot cost) |
+| `BoxWithConstraints` in lazy items or for simple sizing | `fillMaxWidth`/`weight`/`aspectRatio` or `Modifier.layout` | Subcomposition per recycled/prefetched item |
+| `Path.reset()` in a per-frame draw loop | `Path.rewind()` | Buffer reallocation each frame |
+| `Image(painterResource(R.drawable.photo))` for raster photos | Coil `AsyncImage` (vectors/icons keep `painterResource`) | Synchronous full-size main-thread decode |
 
 ---
 
@@ -455,6 +461,14 @@ fun SimpleRow(
 grep "unstable" build/compose_compiler/*-classes.txt
 ```
 
+Official docs via the Android CLI:
+
+```bash
+android docs search "Modifier.Node custom modifiers"
+android docs fetch kb://android/develop/ui/compose/custom-modifiers
+android docs fetch kb://android/develop/ui/compose/performance/modifier-phases
+```
+
 ---
 
 ## Related Skills
@@ -473,14 +487,14 @@ grep "unstable" build/compose_compiler/*-classes.txt
 | [references/README.md](references/README.md) | Index of all reference files |
 | [references/modifier-fundamentals.md](references/modifier-fundamentals.md) | Decorator model, order, `modifier` convention |
 | [references/custom-modifier-nodes.md](references/custom-modifier-nodes.md) | `ModifierNodeElement`, composable factories |
-| [references/layout-phase.md](references/layout-phase.md) | Layout phase, `offset` lambda overload |
-| [references/drawing-phase.md](references/drawing-phase.md) | Draw tiers, `graphicsLayer` lambda |
+| [references/layout-phase.md](references/layout-phase.md) | Layout phase, `offset` lambda, `onVisibilityChanged`/`onLayoutRectChanged`, tree depth, subcomposition |
+| [references/drawing-phase.md](references/drawing-phase.md) | Draw tiers, `graphicsLayer` lambda, cached allocations, `Path.rewind()`, `AsyncImage` |
 
 ---
 
 ## Validation
 
-- **Validated**: 2026-05
+- **Validated**: 2026-12 (official Android docs via `android docs` + `jetpack-compose-performance` skill)
 - **Target**: Kotlin 2.0.20+, Compose BOM 2026.05.xx
 - **Stable APIs**: `ModifierNodeElement`, `Modifier.Node`, `drawBehind`, `drawWithContent`, `drawWithCache`, `graphicsLayer { }` lambda, `Layout`, `MeasurePolicy`
 - **Deprecated**: `Modifier.composed {}` — deprecated, not recommended; replace with `ModifierNodeElement` + `Modifier.Node`
