@@ -100,7 +100,7 @@ raw_signal:
 
 ### Phase 3 — Severity Classification
 
-Apply [references/severity-rubric.md](references/severity-rubric.md). Start from **Default Severity** in the routing table. You may **upgrade** with evidence; never downgrade.
+Apply [references/severity-rubric.md](references/severity-rubric.md). Start from **Default Severity** in the routing table. You may **upgrade** with evidence. Downgrade only when an explicit routing-table disambiguator permits it and its conditions are met (see the rubric's downgrade rules).
 
 ### Phase 4 — Routing
 
@@ -135,10 +135,10 @@ Full heuristics: [references/detection-catalog.md](references/detection-catalog.
 
 | Area | pattern_id examples | Routes to |
 |------|---------------------|-----------|
-| Composition | COR-COMPOSITION-WRITE, COR-UNSTABLE-PARAM, COR-LAZY-NO-KEY | compose-composition-core |
-| Modifiers | MOD-ORDER, MOD-DRAW-IN-COMPOSITION | compose-modifier-system |
-| Effects | EFF-LAUNCHED-EFFECT-UNIT, EFF-GLOBAL-SCOPE, EFF-RUNBLOCKING-IN-COMPOSE | compose-effects |
-| Animations | ANI-STATE-IN-COMPOSITION, ANI-INFINITE-TRANSITION-LEAK | compose-animations |
+| Composition | COR-COMPOSITION-WRITE, COR-UNSTABLE-PARAM, COR-LAZY-NO-KEY, COR-LAZY-NO-CONTENTTYPE, COR-STABILITY-ANNOTATION-OVERUSE | compose-composition-core |
+| Modifiers | MOD-ORDER, MOD-DRAW-IN-COMPOSITION, MOD-ONGLOBALLYPOSITIONED, MOD-PAINTER-RESOURCE-PHOTO | compose-modifier-system |
+| Effects | EFF-LAUNCHED-EFFECT-UNIT, EFF-GLOBAL-SCOPE, EFF-RUNBLOCKING-IN-COMPOSE, EFF-LAUNCHED-NONSUSPEND | compose-effects |
+| Animations | ANI-STATE-IN-COMPOSITION, ANI-INFINITE-TRANSITION-LEAK, ANI-SIZE-OFFSET-RECOMPOSES | compose-animations |
 | Architecture | ARCH-SCREEN-CONTENT-MIXED, ARCH-MUTATING-UI-STATE-IN-COMPOSITION | compose-architecture |
 | Navigation | NAV-NAV2-LEFTOVER, NAV-NAV3-NO-DECORATOR | compose-navigation-nav3 |
 | Tooling | PRV-NO-COMPILER-REPORTS, PRV-NO-BASELINE-PROFILE | compose-previews-tooling |

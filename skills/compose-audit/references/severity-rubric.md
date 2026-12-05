@@ -7,18 +7,19 @@ Apply after static scan (Phase 3). Default severity comes from [assets/routing-t
 | Tier | Definition | Examples |
 |------|------------|----------|
 | **critical** | Crash, leak, ANR, lifecycle break, proven correctness break | `GlobalScope` in composable; `runBlocking` in UI; backwards-write to state in composition; platform API in `commonMain` |
-| **warning** | Likely performance or stability regression with code evidence | Unstable list param on hot composable; `LaunchedEffect(Unit)` with captured changing id; missing `collectAsStateWithLifecycle` on Android |
+| **warning** | Likely performance or stability regression with code evidence | Non-skippable composable with Strong Skipping off, or a new collection instance allocated each recomposition; missing `collectAsStateWithLifecycle` on Android |
 | **suggestion** | Idiomatic improvement or low-confidence CMP guidance | Missing `@Preview`; missing compiler reports flag; possible `expect/actual` split |
 
 ## Upgrade rules (allowed)
 
 - `EFF-GLOBAL-SCOPE` inside `LazyColumn` item or scroll handler → upgrade to **critical**
-- `COR-UNSTABLE-PARAM` on root screen composable with compiler report "unstable" → keep **warning** (do not downgrade to suggestion)
+- `COR-UNSTABLE-PARAM` defaults to **suggestion** (Strong Skipping skips unstable params by `===`). Upgrade to **warning** only when Strong Skipping is off (Kotlin < 2.0.20 or disabled) or the compiler report shows a non-skippable root composable receiving a freshly allocated instance on every recomposition
+- `COR-STABILITY-ANNOTATION-OVERUSE`: never recommend *adding* `@Stable`/`@Immutable`/`ImmutableList`; recommend removal only for lazy-layout models with large datasets
 - `CMP-*` findings: default stays unless rubric forces **critical** (e.g. `CMP-PLATFORM-API-IN-COMMON`)
 
-## Downgrade rules (forbidden)
+## Downgrade rules
 
-Never downgrade below the routing table default. Discard the signal instead if evidence is weak.
+Do not downgrade below the routing table default unless an explicit routing-table disambiguator permits it and its conditions are met; any required justification still applies. Arbitrary downgrades are forbidden. Discard the signal instead if evidence is weak.
 
 ## Evidence-only policy
 

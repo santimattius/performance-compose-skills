@@ -6,21 +6,36 @@
 | pattern_id | Symptom | Default Severity | Source Set Scope | Canonical Skill | Disambiguator (if any) |
 |---|---|---|---|---|---|
 | COR-COMPOSITION-WRITE | Write to MutableState in composable body (backwards-write) | critical | any | compose-composition-core | — |
-| COR-UNSTABLE-PARAM | Unstable @Composable parameter type | warning | any | compose-composition-core | — |
-| COR-LAZY-NO-KEY | Lazy items() without key lambda | warning | any | compose-composition-core | — |
+| COR-UNSTABLE-PARAM | Unstable @Composable parameter that actually defeats skipping | suggestion | any | compose-composition-core | Strong Skipping on + standard `List`/`Set`/`Map` → discard; upgrade to warning only when Strong Skipping is off or a new instance is allocated each recomposition |
+| COR-LAZY-NO-KEY | Lazy items() without key lambda | warning | any | compose-composition-core | Lazy containers only |
+| COR-LAZY-NO-CONTENTTYPE | Lazy items() without contentType | suggestion | any | compose-composition-core | Lazy containers only |
+| COR-LAZY-INDEXOF | list.indexOf(item) inside lazy item | warning | any | compose-composition-core | — |
+| COR-LAZY-SELECTION-STATELIST | mutableStateListOf selection read inside items{} | warning | any | compose-composition-core | — |
+| COR-LAZY-FLOW-IN-ITEM | Shared Flow collected per lazy item | warning | any | compose-composition-core | Per-item private flow → discard |
+| COR-DERIVED-SIZE | derivedStateOf wrapping list size/isEmpty | suggestion | any | compose-composition-core | — |
+| COR-PRODUCESTATE-SNAPSHOTFLOW | produceState + snapshotFlow for synchronous derivation | suggestion | any | compose-composition-core | — |
+| COR-STABILITY-ANNOTATION-OVERUSE | ImmutableList/@Immutable/@Stable on large or collection-holding models feeding lazy layouts | suggestion | any | compose-composition-core | Small/non-lazy models → discard (leave annotations untouched) |
 | COR-DERIVED-EQUAL | derivedStateOf where output equals input | suggestion | any | compose-composition-core | — |
 | COR-STATIC-LOCAL-VARYING | staticCompositionLocalOf for runtime-varying value | warning | any | compose-composition-core | — |
 | MOD-ORDER | Modifier chain order anti-pattern | warning | any | compose-modifier-system | — |
 | MOD-DRAW-IN-COMPOSITION | Heavy draw work outside draw/graphicsLayer lambda | warning | any | compose-modifier-system | — |
 | MOD-NEW-MODIFIER-PER-RECOMP | Modifier rebuilt per item without hoist | suggestion | any | compose-modifier-system | — |
+| MOD-ONGLOBALLYPOSITIONED | onGloballyPositioned used for visibility/bounds/state caching | warning | any | compose-modifier-system | Pure one-off measurement with no state write → suggestion |
+| MOD-BOXWITHCONSTRAINTS-LAZY | BoxWithConstraints inside lazy items or for simple sizing | warning | any | compose-modifier-system | — |
+| MOD-PAINTER-RESOURCE-PHOTO | painterResource for raster photos (esp. in lazy lists) | warning | androidMain, main | compose-modifier-system | Vector drawables/small icons → discard |
+| MOD-CANVAS-DECORATIVE | Canvas used only for decorative background | suggestion | any | compose-modifier-system | — |
 | EFF-LAUNCHED-EFFECT-UNIT | LaunchedEffect(Unit) with varying body deps | critical | any | compose-effects | — |
 | EFF-GLOBAL-SCOPE | GlobalScope or orphan Job in composable/effect | critical | any | compose-effects | — |
-| EFF-DISPOSABLE-EMPTY-DISPOSE | DisposableEffect with empty onDispose | warning | any | compose-effects | — |
+| EFF-DISPOSABLE-EMPTY-DISPOSE | DisposableEffect with empty onDispose | warning | any | compose-effects | Synchronous work → SideEffect |
+| EFF-LAUNCHED-NONSUSPEND | LaunchedEffect wrapping non-suspending work | suggestion | any | compose-effects | — |
+| EFF-IMPRESSION-IN-LAZY | Impression/analytics effect inside lazy item | warning | any | compose-effects | — |
 | EFF-COLLECT-NOT-LIFECYCLE | collectAsState() on Android where lifecycle-aware exists | warning | androidMain, main | compose-effects | Screen owns ViewModel → use ARCH-STATE-FLOW-NO-LIFECYCLE instead |
 | EFF-RUNBLOCKING-IN-COMPOSE | runBlocking inside @Composable or LaunchedEffect | critical | any | compose-effects | — |
 | ANI-STATE-IN-COMPOSITION | Animatable.value read in composition body | warning | any | compose-animations | — |
 | ANI-ANIMATE-CONTENT-SIZE-MISUSE | animateContentSize on high-churn container | suggestion | any | compose-animations | — |
 | ANI-INFINITE-TRANSITION-LEAK | rememberInfiniteTransition without lifecycle gating | warning | any | compose-animations | — |
+| ANI-SIZE-OFFSET-RECOMPOSES | animated size/offset read in composition (recomposes every frame) | warning | any | compose-animations | — |
+| ANI-SHARED-IN-LAZY | sharedBounds/sharedElement on every lazy item | suggestion | any | compose-animations | — |
 | ARCH-STATE-FLOW-NO-LIFECYCLE | collectAsState in Screen that owns ViewModel | warning | androidMain, main | compose-architecture | Not a Screen/VM owner → route EFF-COLLECT-NOT-LIFECYCLE |
 | ARCH-SCREEN-CONTENT-MIXED | Single composable injects VM and renders UI | warning | any | compose-architecture | — |
 | ARCH-MUTATING-UI-STATE-IN-COMPOSITION | UiState mutated from composition body | critical | any | compose-architecture | — |
