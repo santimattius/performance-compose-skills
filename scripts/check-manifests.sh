@@ -23,7 +23,7 @@ def load(path):
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except ValueError as e:
-        err(f"{path}: invalid JSON: {e}")
+        err(f"{path}: invalid JSON ({e})")
         return None
     if not isinstance(data, dict):
         err(f"{path}: expected a JSON object")
