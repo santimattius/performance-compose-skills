@@ -4,7 +4,7 @@ description: >
   Jetpack Compose composition internals: state management, recomposition mechanics,
   stability, component identity, CompositionLocal, and the 3-phase performance model.
   Trigger: when working with Compose state, recomposition bugs, derivedStateOf, remember variants,
-  stability annotations, LazyList performance, or CompositionLocal.
+  stability annotations, computedStateOf, LazyList key/contentType performance, or CompositionLocal.
 license: Apache-2.0
 metadata:
   author: Santiago Mattiauda
@@ -195,21 +195,23 @@ val sortedUsers = remember(users, comparator) { users.sortedWith(comparator) }
 
 Do NOT add snapshot state reads as keys. Snapshot state is observed automatically inside the `remember` lambda; adding it as a key triggers full reinitialization instead of the cheaper read-update cycle.
 
-### 5. LazyList Key — Mandatory for Correct Identity
+### 5. Lazy identity and `contentType`
 
-Without a key, LazyColumn uses index-based identity. Inserting or removing an item shifts all indices below it, causing full recomposition of every shifted item.
+Without a key, LazyColumn uses index-based identity. Inserting or removing an item shifts all indices below it, causing recomposition of shifted items. The default `contentType` is `null`, and null types are compatible for reuse; it is suitable for homogeneous items. For heterogeneous lists and grids, provide visual content types to improve reuse between compatible items.
 
 ```kotlin
-// ❌ Index identity — insert at top recomposes ALL items
+// ❌ Index identity — insertion shifts item identity
 LazyColumn {
     items(items) { item -> ItemRow(item) }
 }
 
-// ✅ Stable key identity — only the changed item recomposes
+// ✅ Stable key identity + compatible reuse for heterogeneous items
 LazyColumn {
-    items(items, key = { it.id }) { item -> ItemRow(item) }
+    items(items, key = { it.id }, contentType = { it.type }) { item -> ItemRow(item) }
 }
 ```
+
+Scope: keys apply to lazy lists, grids and Pager, not `Column`/`Row` loops. `contentType` applies to lazy lists and grids; Pager has no `contentType` parameter. Full ruleset (`itemsIndexed`, selection `Set`, hoisted flows, small-list rule): [references/lazy-layouts.md](references/lazy-layouts.md).
 
 Key constraints: must be unique among siblings; on Android, must be a `Bundle`-storable type (`String`, `Int`, etc.); must remain stable for the same logical item.
 
@@ -237,7 +239,9 @@ See Pattern 1 and the Code Examples section for the full contrast. The short rul
 
 Default since Kotlin 2.0.20. Key behavior changes:
 
-- Unstable types are now compared by reference (`===`) instead of being treated as always-changed. This eliminates many false recompositions.
+- Unstable types are now compared by reference (`===`) instead of being treated as always-changed. This eliminates many false recompositions. A standard `List<T>` therefore skips in `O(1)` when the same instance is passed.
+- **Skipping is not free**: every parameter lives in the slot table and is compared on each recomposition. `@Stable`, `@Immutable`, and `ImmutableList` switch the comparison to structural `.equals()` — `O(N)` for collections — which can cost more than recomposing. Do NOT add them to collection-holding models or replace `List<T>` with `ImmutableList<T>`. Only remove existing ones when the model feeds a lazy layout with a large dataset; leave them elsewhere. Details: [references/stability-and-skipping.md](references/stability-and-skipping.md).
+- Don't over-index on recomposition counts: defer fast-changing reads to Layout/Draw and benchmark instead.
 - ALL lambdas in composable functions are automatically wrapped in `remember { }` with their captured variables as keys. Lambda identity is stable unless captured variables change.
 - To opt out of lambda memoization for a specific lambda, annotate with `@DontMemoize`.
 
@@ -287,7 +291,11 @@ CompositionLocalProvider(LocalThemeMode provides ThemeMode.Dark) {
 | `derivedStateOf` wrapping every state | Only use when output changes less than inputs | CPU overhead with no recomposition benefit |
 | `val x = remember { expensiveCalc(input) }` without key | `remember(input) { expensiveCalc(input) }` | Stale cache, wrong data shown |
 | Writing MutableState in composable body | Move writes to event handlers, LaunchedEffect, SideEffect | Infinite recomposition loop |
-| `items(list)` without key in LazyColumn | `items(list, key = { it.id })` | Full Composition on reorder |
+| Reordering lazy items without keys or mixing visual types without `contentType` | Use stable keys and, for heterogeneous items, `contentType = { it.type }` | Shifted identity; less effective compatible reuse |
+| `ImmutableList`/`@Immutable` on models holding collections "for stability" | Standard `List<T>`; reuse the same instance when unchanged | `O(N)` `.equals()` per recomposition instead of `O(1)` `===` |
+| `derivedStateOf` for scroll-offset booleans on Compose 1.13+ | `remember { computedStateOf { ... } }` | Cheaper invalidation; `derivedStateOf` only for heavy, multi-read calculations |
+| `produceState` + `snapshotFlow` to derive from Compose state | `computedStateOf` / `derivedStateOf` | Extra coroutine and flow dispatch for a synchronous derivation |
+| `mutableStateListOf` for selected IDs inside lazy items | `Set` in `MutableState` / `mutableStateSetOf()` + `() -> Boolean` provider | `O(N)` lookups; whole-section invalidation |
 | `Modifier.offset(scrollState.value.dp)` | `Modifier.offset { IntOffset(0, scrollState.value) }` | Composition eliminated; Layout only |
 | `staticCompositionLocalOf` for frequently-changing values | `compositionLocalOf` — only readers recompose | Whole subtree Composition vs. just readers |
 
@@ -325,10 +333,11 @@ fun ChatScreen(vm: ChatViewModel) {
 
 ```kotlin
 @Composable
-fun ContactsScreen(contacts: PersistentList<String>) {
+fun ContactsScreen(contacts: List<String>) {
     val gridState = rememberLazyGridState()
 
-    // isAtTop only changes when crossing the boundary — not on every scroll tick
+    // isAtTop only changes when crossing the boundary — not on every scroll tick.
+    // Compose 1.13+: prefer `remember { computedStateOf { ... } }` for this simple condition.
     val isAtTop by remember { derivedStateOf { gridState.firstVisibleItemIndex == 0 } }
 
     Scaffold(
@@ -399,6 +408,15 @@ LazyColumn {
 grep "unstable" build/compose_compiler/*-classes.txt
 ```
 
+Official documentation lookup with the Android CLI (always prefer it over memory for API versions and behavior):
+
+```bash
+android docs search "computedStateOf Compose"            # returns kb:// URLs
+android docs fetch kb://android/develop/ui/compose/performance/stability/strongskipping
+android docs fetch kb://android/develop/ui/compose/performance/stability/fix
+android profiler systemtrace                             # Perfetto trace; run `android help profiler` for subcommands
+```
+
 ---
 
 ## Related Skills
@@ -416,16 +434,19 @@ grep "unstable" build/compose_compiler/*-classes.txt
 |------|--------|
 | [references/README.md](references/README.md) | Index of all reference files |
 | [references/snapshot-state-and-recomposition.md](references/snapshot-state-and-recomposition.md) | Snapshot state, remember ladder, recomposition propagation |
-| [references/derived-state.md](references/derived-state.md) | `derivedStateOf` rules and keys trap |
-| [references/stability-and-skipping.md](references/stability-and-skipping.md) | Stability categories, Strong Skipping Mode |
+| [references/derived-state.md](references/derived-state.md) | `derivedStateOf` rules, keys trap, `computedStateOf` (1.13+) |
+| [references/stability-and-skipping.md](references/stability-and-skipping.md) | Stability categories, Strong Skipping Mode, `ImmutableList` pitfalls, skipping cost |
+| [references/state-optimizations.md](references/state-optimizations.md) | `remember` keys, redundant state wrapping, `neverEqualPolicy`, snapshot reads |
+| [references/lazy-layouts.md](references/lazy-layouts.md) | Lazy `key`/`contentType`, `itemsIndexed`, selection sets, hoisted flows |
 | [references/component-identity.md](references/component-identity.md) | Identity, `key`, LazyList keys, `movableContentOf` |
 
 ---
 
 ## Validation
 
-- **Validated**: 2026-05
+- **Validated**: 2026-12 (against official Android docs via `android docs` and the `jetpack-compose-performance` skill)
 - **Target**: Kotlin 2.0.20+, Compose BOM 2026.05.xx, Strong Skipping Mode (default)
 - **Stable APIs**: `remember`, `rememberSaveable`, `derivedStateOf`, `CompositionLocal`, `key()`
+- **Version-gated**: `computedStateOf` requires Compose 1.13+ — check `libs.versions.toml` first; on `< 1.13` use `remember { derivedStateOf { } }`.
 - **Experimental/Alpha**: `retain` — available in Compose runtime snapshots; verify BOM version before use. `rememberSerializable` — not yet in stable Compose as of 2026-05; check BOM release notes.
 - **Review cadence**: Quarterly
