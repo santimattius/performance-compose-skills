@@ -41,7 +41,7 @@
 | ARCH-MUTATING-UI-STATE-IN-COMPOSITION | UiState mutated from composition body | critical | any | compose-architecture | — |
 | NAV-NAV2-LEFTOVER | Nav2 compose APIs while Nav3 is available | warning | any | compose-navigation-nav3 | — |
 | NAV-NAV3-NO-DECORATOR | NavDisplay without ViewModel lifecycle decorator | warning | any | compose-navigation-nav3 | — |
-| NAV-NAVKEY-NOT-PARCELABLE | NavKey without @Parcelize on Android | warning | androidMain, main | compose-navigation-nav3 | — |
+| NAV-NAVKEY-NOT-SERIALIZABLE | NavKey without @Serializable (rememberNavBackStack cannot restore after process death) | warning | any | compose-navigation-nav3 | — |
 | PRV-NO-PREVIEW-PARAM | Public UI composable without @Preview | suggestion | any | compose-previews-tooling | — |
 | PRV-NO-COMPILER-REPORTS | composeCompiler reportsDestination missing | suggestion | any | compose-previews-tooling | — |
 | PRV-NO-BASELINE-PROFILE | Release app without baselineprofiles module | suggestion | any | compose-previews-tooling | — |
