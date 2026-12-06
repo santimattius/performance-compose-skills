@@ -40,7 +40,7 @@ Manifest: `skills/compose-audit/assets/routing-table.md` lines 8–60, 53 unique
 | ARCH-MUTATING-UI-STATE-IN-COMPOSITION | `skills/compose-audit/assets/routing-table.md:41` | 34 |
 | NAV-NAV2-LEFTOVER | `skills/compose-audit/assets/routing-table.md:42` | 35 |
 | NAV-NAV3-NO-DECORATOR | `skills/compose-audit/assets/routing-table.md:43` | 36 |
-| NAV-NAVKEY-NOT-PARCELABLE | `skills/compose-audit/assets/routing-table.md:44` | 37 |
+| NAV-NAVKEY-NOT-SERIALIZABLE | `skills/compose-audit/assets/routing-table.md:44` | 37 |
 | PRV-NO-PREVIEW-PARAM | `skills/compose-audit/assets/routing-table.md:45` | 38 |
 | PRV-NO-COMPILER-REPORTS | `skills/compose-audit/assets/routing-table.md:46` | 39 |
 | PRV-NO-BASELINE-PROFILE | `skills/compose-audit/assets/routing-table.md:47` | 40 |
@@ -68,10 +68,9 @@ Manifest: `skills/compose-audit/assets/routing-table.md` lines 8–60, 53 unique
 - Eval 25 is not a ViewModel-owning screen and collects a flow driving background polling with lifecycle-aware collection available; eval 32 is a ViewModel-owning screen, exercising the EFF/ARCH disambiguator.
 - Eval 36 obtains a ViewModel in a Nav3 entry, so the missing ViewModelStore decorator affects an actual ViewModel.
 
-## Documentation discrepancies
+## Source reconciliation
 
-- Eval 37 is an **ambiguous oracle**: the manifest `skills/compose-audit/assets/routing-table.md:44` calls for `@Parcelize`, while `skills/compose-navigation-nav3/references/nav3-core-api.md:15-23` and `skills/compose-navigation-nav3/SKILL.md:126-138` present a `@Serializable` NavKey as compliant. Retain this manifest-based case for coverage but exclude it from semantic correctness claims until the sources are reconciled.
+- Eval 37 follows `NAV-NAVKEY-NOT-SERIALIZABLE`: the manifest now requires `@Serializable`, matching `skills/compose-navigation-nav3/SKILL.md` and `references/nav3-core-api.md` (the former `@Parcelize` rule was incorrect).
+
 - Evals 20 and 56 use **critical**, the manifest default at `skills/compose-audit/assets/routing-table.md:27`; the conflicting warning example for `LaunchedEffect(Unit)` was removed from `references/severity-rubric.md`.
-- `CMP-NAV-COMMONMAIN` is present in the routing manifest at line 60 but absent from `skills/compose-audit/references/detection-catalog.md` (52 IDs). Eval 53 follows the routing row.
 - Explicit routing-table disambiguator exceptions are reconciled with `references/severity-rubric.md`: `MOD-ONGLOBALLYPOSITIONED` allows a suggestion for pure one-off measurement without a state write, and `INTEROP-COMPOSEVIEW-WRONG-STRATEGY` permits a justified downgrade for an Activity-only host with an explicit strategy. Evals 16 and 45 do not exercise those exceptions.
-- `SKILL.md` canonical skills list omits compose-views-interop although its routing table includes interop findings; evals 44–49 use the manifest route.

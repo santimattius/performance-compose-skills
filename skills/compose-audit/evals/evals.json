@@ -471,15 +471,15 @@
     },
     {
       "id": 37,
-      "slug": "nav-navkey-not-parcelable",
-      "prompt": "Please audit this Compose project excerpt. Assume the shown context is representative and identify the relevant finding and route; Compose is configured and this is production code.\n\n```kotlin\n// src/main, Android Nav3\n@Serializable data class ProfileKey(val id: String) : NavKey // no @Parcelize\n```",
-      "expected_output": "Identify NAV-NAVKEY-NOT-PARCELABLE as warning, route it to compose-navigation-nav3, and explain that the Android NavKey lacks @Parcelize for state restoration.",
+      "slug": "nav-navkey-not-serializable",
+      "prompt": "Please audit this Compose project excerpt. Assume the shown context is representative and identify the relevant finding and route; Compose is configured and this is production code.\n\n```kotlin\n// src/main, Android Nav3\ndata class ProfileKey(val id: String) : NavKey // no @Serializable\n```",
+      "expected_output": "Identify NAV-NAVKEY-NOT-SERIALIZABLE as warning, route it to compose-navigation-nav3, and explain that the NavKey lacks @Serializable, so rememberNavBackStack cannot restore the back stack after process death.",
       "files": [],
       "assertions": [
-        "Identifies NAV-NAVKEY-NOT-PARCELABLE for this excerpt.",
-        "Classifies NAV-NAVKEY-NOT-PARCELABLE as warning.",
-        "Routes NAV-NAVKEY-NOT-PARCELABLE to compose-navigation-nav3.",
-        "Explains that the Android NavKey lacks @Parcelize for state restoration."
+        "Identifies NAV-NAVKEY-NOT-SERIALIZABLE for this excerpt.",
+        "Classifies NAV-NAVKEY-NOT-SERIALIZABLE as warning.",
+        "Routes NAV-NAVKEY-NOT-SERIALIZABLE to compose-navigation-nav3.",
+        "Explains that the NavKey lacks @Serializable, so rememberNavBackStack cannot restore it after process death."
       ]
     },
     {

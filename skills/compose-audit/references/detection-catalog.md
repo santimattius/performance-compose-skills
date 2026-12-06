@@ -69,7 +69,8 @@ For each hit, build a `raw_signal` (`pattern_id`, `file`, `line`, `snippet`, `so
 |---|---|---|
 | NAV-NAV2-LEFTOVER | `rg -n 'androidx\.navigation\.compose\.NavHost' -t kotlin` | Migration candidate |
 | NAV-NAV3-NO-DECORATOR | `rg -n 'NavDisplay\s*\(' -t kotlin -A 8` | Missing lifecycle decorator |
-| NAV-NAVKEY-NOT-PARCELABLE | `rg -n ': NavKey' -t kotlin -B 3` | Missing `@Parcelize` |
+| NAV-NAVKEY-NOT-SERIALIZABLE | `rg -n ': NavKey' -t kotlin -B 3` | Missing `@Serializable` (not `@Parcelize`) |
+| CMP-NAV-COMMONMAIN | `rg -n '^import androidx\.navigation3' --glob '**/commonMain/**'` | No `org.jetbrains.androidx.navigation3` artifact in commonMain deps |
 
 ## Previews & tooling — compose-previews-tooling
 

@@ -178,6 +178,7 @@ Details: [references/severity-rubric.md](references/severity-rubric.md).
 - `compose-navigation-nav3`
 - `compose-previews-tooling`
 - `compose-quality`
+- `compose-views-interop`
 
 ---
 
